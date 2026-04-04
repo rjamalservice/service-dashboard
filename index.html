@@ -514,7 +514,12 @@ const defaultData={
     {id:10,name:'Emergency server fix',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-03',status:'Completed',assignee:'JAKIR',serial:'SN-2024-010',note:'',createdAt:NOW-12*H,completedAt:NOW-4*H,attachments:[]},
   ],
   nextTaskId:11,
-  nextUserId:8
+  nextUserId:8,
+  emailjs:{
+    publicKey:'vUhMjUmgrmWwXJf5L',
+    serviceId:'service_qlsvohn',
+    templateId:'template_gzloheq'
+  }
 };
 
 // ══════════════════════════════════════════════
@@ -610,6 +615,7 @@ async function boot(){
   );
   db=await loadData();
   document.getElementById('boot-splash')?.remove();
+  initEmailJS(); // init with keys from db
 
   // Try to restore session — stay logged in after refresh
   const session=getSavedSession();
@@ -1578,14 +1584,29 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeP
 // ══════════════════════════════════════════════
 //  SETTINGS PAGE
 // ══════════════════════════════════════════════
-// EmailJS config — fill in your own IDs to enable real email sending
-const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';
-const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';
-const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';
+// EmailJS — keys stored in Supabase db.emailjs, managed from Admin Panel
 let emailjsReady = false;
+// Hardcoded fallback — always works even if Supabase data predates the emailjs field
+const EMAILJS_FALLBACK={
+  publicKey:'vUhMjUmgrmWwXJf5L',
+  serviceId:'service_qlsvohn',
+  templateId:'template_gzloheq'
+};
+function getEmailJSConfig(){
+  const stored=db.emailjs||{};
+  // Use stored only if all three fields present, otherwise use hardcoded fallback
+  if(stored.publicKey&&stored.serviceId&&stored.templateId) return stored;
+  return EMAILJS_FALLBACK;
+}
 function initEmailJS(){
-  if(emailjsReady||!window.emailjs)return;
-  try{emailjs.init({publicKey:EMAILJS_PUBLIC_KEY});emailjsReady=true;}catch(e){}
+  if(!window.emailjs)return false;
+  const cfg=getEmailJSConfig();
+  if(!cfg.publicKey)return false;
+  try{
+    emailjs.init({publicKey:cfg.publicKey});
+    emailjsReady=true;
+    return true;
+  }catch(e){return false;}
 }
 
 function renderSettings(){
@@ -1635,9 +1656,7 @@ function renderSettings(){
         <button class="btn btn-ghost" onclick="sendTestEmail()" ${emailLinked?'':'disabled'} title="${emailLinked?'Send a test notification':'Link an email first'}">Send test notification</button>
       </div>
 
-      <div id="emailjs-note" style="margin-top:1rem;background:var(--accent-s);border:1px solid rgba(79,124,255,0.25);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--accent);">
-        ℹ️ <strong>Email setup required:</strong> To enable real email delivery, replace the <code>EMAILJS_SERVICE_ID</code>, <code>EMAILJS_TEMPLATE_ID</code>, and <code>EMAILJS_PUBLIC_KEY</code> constants in the script with your free <a href="https://www.emailjs.com" target="_blank" style="color:var(--accent)">EmailJS</a> credentials. Your email preference is saved now and will work as soon as those keys are set.
-      </div>
+
     </div>`;
 }
 
@@ -1679,26 +1698,42 @@ function saveEmailNotifToggle(val){
 }
 
 function sendTestEmail(){
-  if(!currentUser.email){toast('No email linked','error');return;}
-  dispatchEmailNotif(currentUser,{name:'Test Task — this is a sample notification',assignee:currentUser.name,status:'Completed'});
+  if(!currentUser.email){toast('No email linked — add your email in Settings first','error');return;}
+  dispatchEmailNotif(
+    currentUser,
+    {name:'Test notification from Task Tracker Pro',assignee:currentUser.name,status:'Completed'},
+    true // forceIgnoreToggle — always send test
+  );
 }
 
-function dispatchEmailNotif(user,task){
-  if(!user||!user.email||!user.emailNotif)return;
-  initEmailJS();
-  if(!emailjsReady||EMAILJS_PUBLIC_KEY==='YOUR_PUBLIC_KEY'){
-    console.log('[EmailJS] Not configured — would send to:',user.email,'for task:',task.name);
-    toast('Email notification would be sent (EmailJS not configured yet)');
+function dispatchEmailNotif(user,task,forceIgnoreToggle){
+  if(!user||!user.email){console.warn('[EmailJS] No user or email');return;}
+  if(!forceIgnoreToggle&&!user.emailNotif){console.log('[EmailJS] Notifications off for',user.name);return;}
+  const cfg=getEmailJSConfig();
+  if(!cfg.publicKey||!cfg.serviceId||!cfg.templateId){
+    toast('EmailJS not configured — set keys in Admin Panel','error');
     return;
   }
-  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID,{
-    to_name: user.name,
+  if(!window.emailjs){toast('EmailJS library not loaded','error');return;}
+  try{emailjs.init({publicKey:cfg.publicKey});}catch(e){toast('EmailJS init failed: '+e.message,'error');return;}
+  const params={
+    to_name: user.name||'Team Member',
     to_email: user.email,
-    task_name: task.name,
+    task_name: task.name||'—',
     task_status: task.status||'Completed',
+    assignee: task.assignee||user.name||'—',
     app_name: 'Task Tracker Pro'
-  }).then(()=>toast('Email notification sent ✓','success'))
-    .catch(err=>{console.error('EmailJS error:',err);toast('Email send failed','error');});
+  };
+  console.log('[EmailJS] Sending to',user.email,'params:',params);
+  emailjs.send(cfg.serviceId, cfg.templateId, params)
+    .then(res=>{
+      console.log('[EmailJS] Success:',res);
+      toast('Email sent to '+user.email+' ✓','success');
+    })
+    .catch(err=>{
+      console.error('[EmailJS] Failed:',err);
+      toast('Email failed: '+(err.text||err.message||JSON.stringify(err)),'error');
+    });
 }
 
 // ══════════════════════════════════════════════
@@ -1858,6 +1893,41 @@ function renderAdmin(){
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- EmailJS config -->
+  <div style="margin-top:1.5rem;">
+    <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px;">Email Notifications (EmailJS)</div>
+    <div class="card">
+      ${(()=>{
+        const cfg=db.emailjs||{};
+        const configured=!!(cfg.publicKey&&cfg.serviceId&&cfg.templateId);
+        return `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <div style="font-size:13px;font-weight:500;color:var(--text);">Status</div>
+          <span style="font-size:11px;padding:2px 10px;border-radius:99px;font-weight:600;font-family:'DM Mono',monospace;background:${configured?'var(--green-s)':'var(--red-s)'};color:${configured?'var(--green)':'var(--red)'};">${configured?'✓ Configured':'Not configured'}</span>
+        </div>
+        <div class="field"><label>Public Key</label>
+          <input type="text" id="ejs-key" value="${escH(cfg.publicKey||'')}" placeholder="e.g. aBcDeFgHiJkL" style="font-family:'DM Mono',monospace;font-size:12px;"/>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Service ID</label>
+            <input type="text" id="ejs-svc" value="${escH(cfg.serviceId||'')}" placeholder="e.g. service_xxxxxx" style="font-family:'DM Mono',monospace;font-size:12px;"/>
+          </div>
+          <div class="field"><label>Template ID</label>
+            <input type="text" id="ejs-tpl" value="${escH(cfg.templateId||'')}" placeholder="e.g. template_xxxxxx" style="font-family:'DM Mono',monospace;font-size:12px;"/>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn btn-primary btn-sm" onclick="saveEmailJSConfig()">💾 Save keys</button>
+          <button class="btn btn-ghost btn-sm" onclick="testEmailJSConfig()">📧 Send test email</button>
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text3);line-height:1.6;">
+          Get these from <strong style="color:var(--text2);">dashboard.emailjs.com → Account → API Keys</strong> (Public Key) and <strong style="color:var(--text2);">Email Services</strong> / <strong style="color:var(--text2);">Email Templates</strong> for the IDs.<br/>
+          Keys are saved to the cloud — update them here anytime without touching the code.
+        </div>`;
+      })()}
+    </div>
   </div>`;
   renderUsersTable();
 }
@@ -1974,6 +2044,36 @@ function saveNewUser(){
             admin:document.getElementById('na-admin').checked},
     createdAt:Date.now()});
   saveData();closeModal();renderAdmin();toast(`Account created for ${name} ✓`,'success');
+}
+
+function saveEmailJSConfig(){
+  const key=document.getElementById('ejs-key')?.value.trim();
+  const svc=document.getElementById('ejs-svc')?.value.trim();
+  const tpl=document.getElementById('ejs-tpl')?.value.trim();
+  if(!key||!svc||!tpl){toast('All three fields are required','error');return;}
+  db.emailjs={publicKey:key,serviceId:svc,templateId:tpl};
+  emailjsReady=false; // force re-init with new key
+  saveData();
+  renderAdmin();
+  toast('EmailJS keys saved ✓','success');
+}
+
+function testEmailJSConfig(){
+  const key=document.getElementById('ejs-key')?.value.trim();
+  const svc=document.getElementById('ejs-svc')?.value.trim();
+  const tpl=document.getElementById('ejs-tpl')?.value.trim();
+  if(!key||!svc||!tpl){toast('Save keys first','error');return;}
+  if(!currentUser.email){toast('Set an email in your Settings first','error');return;}
+  // Temporarily use the typed values without saving
+  const prev=db.emailjs;
+  db.emailjs={publicKey:key,serviceId:svc,templateId:tpl};
+  emailjsReady=false;
+  dispatchEmailNotif(
+    {...currentUser,emailNotif:true},
+    {name:'Test notification from Task Tracker Pro',assignee:currentUser.name,status:'Completed'},
+    true
+  );
+  db.emailjs=prev;
 }
 
 function exportData(){

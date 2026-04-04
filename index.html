@@ -333,7 +333,7 @@ tr:last-child td{border-bottom:none}
 <body>
 
 <!-- ════ LOGIN SCREEN ════ -->
-<div id="login-screen">
+<div id="login-screen" style="display:none;">
   <div class="login-box">
     <div class="login-logo">
       <div style="font-size:36px">⚙️</div>
@@ -605,30 +605,38 @@ const today=new Date();today.setHours(0,0,0,0);
 
 // ── Boot sequence ──
 async function boot(){
-  initSupabase();
-  // Show a loading splash while we fetch from cloud
-  document.body.insertAdjacentHTML('beforeend',
-    '<div id="boot-splash" style="position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px;">'
-    +'<div style="font-size:40px;">⚙️</div>'
-    +'<div style="font-size:16px;font-weight:600;color:var(--text);">Task Tracker Pro</div>'
-    +'<div style="font-size:13px;color:var(--text3);">Loading…</div>'
-    +'</div>'
-  );
-  db=await loadData();
-  document.getElementById('boot-splash')?.remove();
-  initEmailJS(); // init with keys from db
+  try{
+    initSupabase();
+    // Show a loading splash while we fetch from cloud
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="boot-splash" style="position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px;">'
+      +'<div style="font-size:40px;">⚙️</div>'
+      +'<div style="font-size:16px;font-weight:600;color:var(--text);">Task Tracker Pro</div>'
+      +'<div style="font-size:13px;color:var(--text3);">Loading…</div>'
+      +'</div>'
+    );
+    db=await loadData();
+    ensureJobNums(); // backfill jobNum on old tasks
+    document.getElementById('boot-splash')?.remove();
+    initEmailJS();
 
-  // Try to restore session — stay logged in after refresh
-  const session=getSavedSession();
-  if(session){
-    const user=db.users.find(u=>u.id===session.userId&&u.active);
-    if(user){
-      currentUser=user;
-      document.getElementById('login-screen').style.display='none';
-      document.getElementById('app').style.display='block';
-      initApp();
-      return;
+    // Try to restore session — stay logged in after refresh
+    const session=getSavedSession();
+    if(session){
+      const user=db.users.find(u=>u.id===session.userId&&u.active);
+      if(user){
+        currentUser=user;
+        document.getElementById('login-screen').style.display='none';
+        document.getElementById('app').style.display='block';
+        initApp();
+        return;
+      }
     }
+  }catch(err){
+    console.error('Boot error:',err);
+    document.getElementById('boot-splash')?.remove();
+    // Fall back to localStorage or defaultData so login still works
+    try{const r=localStorage.getItem(SK);if(r)db=JSON.parse(r);}catch(e){}
   }
   document.getElementById('login-screen').style.display='flex';
 }
@@ -970,7 +978,7 @@ function renderTaskList(){
         </div>
         <div style="display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;">
           ${t.type?`<span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;">${escH(t.type)}</span>`:''}
-          ${t.serial?`<span style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="event.stopPropagation();openSerialHistory('${t.serial.replace(/'/g,"\'")}');" title="View all jobs for this device">📟 ${escH(t.serial)}</span>`:''}
+          ${t.serial?`<span style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="event.stopPropagation();openSerialHistory(this.dataset.serial);" data-serial="${escH(t.serial)}" title="View all jobs for this device">📟 ${escH(t.serial)}</span>`:''}
           ${attCount>0?`<span style="font-size:10px;color:var(--text3);">📎 ${attCount}</span>`:''}
           ${checked&&rt!=null?`<span style="font-size:10px;color:var(--green);font-family:'DM Mono',monospace;">⏱ ${fmtH(rt)}</span>`:''}
         </div>
@@ -1187,10 +1195,9 @@ function openTaskPanel(id){
         return warrantyAlerts.length>0?`
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
           ${warrantyAlerts.map(w=>`
-          <div style="padding:10px 14px;border-radius:var(--radius);font-size:12px;display:flex;gap:10px;border:1px solid;
-            ${w.level==='danger'?'background:var(--red-s);border-color:rgba(248,113,113,0.35);color:var(--red);':'background:var(--yellow-s);border-color:rgba(251,191,36,0.35);color:var(--yellow);}">
+          <div class="alert ${w.level==='danger'?'danger':'warning'}" style="display:flex;gap:10px;">
             <span style="font-size:16px;flex-shrink:0;">${w.icon}</span>
-            <div><strong>${escH(w.title)}</strong><div style="margin-top:3px;opacity:0.85;line-height:1.5;">${escH(w.message)}</div></div>
+            <div style="font-size:12px;"><strong>${escH(w.title)}</strong><div style="margin-top:3px;opacity:0.85;line-height:1.5;">${escH(w.message)}</div></div>
           </div>`).join('')}
         </div>`:'';
       })()}
@@ -1204,7 +1211,7 @@ function openTaskPanel(id){
           <div class="meta-item"><div class="meta-item-label">Due date</div><div class="meta-item-val">${escH(new Date(t.due).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</div></div>
           <div class="meta-item"><div class="meta-item-label">Machine serial #</div>
             <div class="meta-item-val" style="color:${t.serial?'var(--accent)':'var(--text3)'};">
-              ${t.serial?`<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="closePanel();setTimeout(()=>openSerialHistory('${t.serial.replace(/'/g,"\'")}'),50)" title="View full device history">${escH(t.serial)} 🕐</span>`:'Not specified'}
+              ${t.serial?`<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="closePanel();setTimeout(()=>openSerialHistory(this.dataset.serial),50)" data-serial="${escH(t.serial)}" title="View full device history">${escH(t.serial)} 🕐</span>`:'Not specified'}
             </div>
           </div>
           <div class="meta-item"><div class="meta-item-label">Created</div><div class="meta-item-val">${fmtDate(t.createdAt)}</div></div>
@@ -1212,7 +1219,7 @@ function openTaskPanel(id){
           ${t.installDate?`<div class="meta-item"><div class="meta-item-label">Install date</div><div class="meta-item-val" style="color:var(--green);">🔧 ${escH(t.installDate)}</div></div>`:''}
         </div>
         ${t.note?`<div style="margin-top:10px;background:var(--surface2);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text2);">${escH(t.note)}</div>`:''}
-        ${t.serial?`<button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="closePanel();setTimeout(()=>openSerialHistory('${t.serial.replace(/'/g,"\'")}'),50)">🕐 View device history (${db.tasks.filter(x=>x.serial===t.serial).length} jobs)</button>`:''}
+        ${t.serial?`<button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="closePanel();setTimeout(()=>openSerialHistory(this.dataset.serial),50)" data-serial="${escH(t.serial)}">🕐 View device history (${db.tasks.filter(x=>x.serial===t.serial).length} jobs)</button>`:''}
       </div>
 
       ${repairHTML}
@@ -1799,7 +1806,18 @@ function dispatchEmailNotif(user,task,forceIgnoreToggle){
 // ══════════════════════════════════════════════
 //  WARRANTY & SERIAL HISTORY
 // ══════════════════════════════════════════════
-function fmtJobNum(n){return'#'+String(n||0).padStart(4,'0');}
+function fmtJobNum(n){return n?'#'+String(n).padStart(4,'0'):'';} 
+function ensureJobNums(){
+  // Backfill jobNum on any tasks loaded from Supabase that predate this feature
+  let max=db.nextJobNum||0;
+  db.tasks.forEach(t=>{
+    if(!t.jobNum){
+      t.jobNum=++max;
+    }
+    if(t.jobNum>max)max=t.jobNum;
+  });
+  db.nextJobNum=max+1;
+}
 
 function checkWarranties(serial,currentTaskId){
   if(!serial)return[];
@@ -1883,10 +1901,9 @@ function openSerialHistory(serial){
       ${warranties.length>0?`
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
         ${warranties.map(w=>`
-        <div style="padding:10px 14px;border-radius:var(--radius);font-size:12px;display:flex;gap:10px;border:1px solid;
-          ${w.level==='danger'?'background:var(--red-s);border-color:rgba(248,113,113,0.35);color:var(--red);':'background:var(--yellow-s);border-color:rgba(251,191,36,0.35);color:var(--yellow);}">
+        <div class="alert ${w.level==='danger'?'danger':'warning'}" style="display:flex;gap:10px;">
           <span style="font-size:16px;flex-shrink:0;">${w.icon}</span>
-          <div><strong>${escH(w.title)}</strong><div style="margin-top:3px;opacity:0.85;">${escH(w.message)}</div></div>
+          <div style="font-size:12px;"><strong>${escH(w.title)}</strong><div style="margin-top:3px;opacity:0.85;">${escH(w.message)}</div></div>
         </div>`).join('')}
       </div>`:''}
 
@@ -2327,9 +2344,13 @@ function clearCompleted(){
   db.tasks=db.tasks.filter(t=>t.status!=='Completed');
   saveData();renderAdmin();renderTaskList();toast('Completed tasks cleared');
 }
-function resetAll(){
+async function resetAll(){
   if(!confirm('Reset ALL data to defaults? This cannot be undone.'))return;
-  localStorage.removeItem(SK);db=loadData();
+  localStorage.removeItem(SK);
+  // Overwrite Supabase with defaultData
+  const seed=JSON.parse(JSON.stringify(defaultData));
+  if(_sb){try{await _sb.from('app_data').upsert({key:'main',value:JSON.stringify(seed)},{onConflict:'key'});}catch(e){}}
+  db=seed;
   renderAdmin();renderTaskList();toast('Data reset to defaults');
 }
 // ══════════════════════════════════════════════

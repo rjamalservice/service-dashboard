@@ -502,19 +502,20 @@ const defaultData={
     }))
   ],
   tasks:[
-    {id:1,name:'Design landing page',type:'INSTALLATION',priority:'High',due:'2026-04-05',status:'In Progress',assignee:'HAITHAM',serial:'SN-2024-001',note:'',createdAt:NOW-5*24*H,completedAt:null,attachments:[]},
-    {id:2,name:'Write API documentation',type:'DELIVERY',priority:'Medium',due:'2026-04-10',status:'Not Started',assignee:'MOHAMMED',serial:'',note:'',createdAt:NOW-3*24*H,completedAt:null,attachments:[]},
-    {id:3,name:'Fix login bug',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-04',status:'In Progress',assignee:'RAYMART',serial:'SN-2024-003',note:'Critical issue',createdAt:NOW-2*24*H,completedAt:null,attachments:[]},
-    {id:4,name:'Q1 financial report',type:'PREVENTIVE MAINTENANCE',priority:'High',due:'2026-03-31',status:'Completed',assignee:'JAKIR',serial:'SN-2024-004',note:'',createdAt:NOW-10*24*H,completedAt:NOW-1*24*H,attachments:[]},
-    {id:5,name:'Setup CI/CD pipeline',type:'INSTALLATION',priority:'Medium',due:'2026-04-15',status:'Not Started',assignee:'RABI',serial:'',note:'',createdAt:NOW-1*24*H,completedAt:null,attachments:[]},
-    {id:6,name:'Client presentation',type:'DEMONSTRATION',priority:'Urgent',due:'2026-04-06',status:'In Progress',assignee:'SARAN',serial:'SN-2024-006',note:'',createdAt:NOW-4*24*H,completedAt:null,attachments:[]},
-    {id:7,name:'Database migration',type:'PREVENTIVE MAINTENANCE',priority:'High',due:'2026-04-08',status:'Not Started',assignee:'HAITHAM',serial:'SN-2024-007',note:'',createdAt:NOW-2*24*H,completedAt:null,attachments:[]},
-    {id:8,name:'Social media campaign',type:'DELIVERY',priority:'Low',due:'2026-04-20',status:'Completed',assignee:'MOHAMMED',serial:'',note:'',createdAt:NOW-8*24*H,completedAt:NOW-3*24*H,attachments:[]},
-    {id:9,name:'Hardware installation',type:'INSTALLATION',priority:'High',due:'2026-04-07',status:'Completed',assignee:'RAYMART',serial:'SN-2024-009',note:'',createdAt:NOW-6*24*H,completedAt:NOW-2*24*H,attachments:[]},
-    {id:10,name:'Emergency server fix',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-03',status:'Completed',assignee:'JAKIR',serial:'SN-2024-010',note:'',createdAt:NOW-12*H,completedAt:NOW-4*H,attachments:[]},
+    {id:1,jobNum:1,name:'Design landing page',type:'INSTALLATION',priority:'High',due:'2026-04-05',status:'In Progress',assignee:'HAITHAM',serial:'SN-2024-001',note:'',createdAt:NOW-5*24*H,completedAt:null,attachments:[]},
+    {id:2,jobNum:2,name:'Write API documentation',type:'DELIVERY',priority:'Medium',due:'2026-04-10',status:'Not Started',assignee:'MOHAMMED',serial:'',note:'',createdAt:NOW-3*24*H,completedAt:null,attachments:[]},
+    {id:3,jobNum:3,name:'Fix login bug',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-04',status:'In Progress',assignee:'RAYMART',serial:'SN-2024-003',note:'Critical issue',createdAt:NOW-2*24*H,completedAt:null,attachments:[]},
+    {id:4,jobNum:4,name:'Q1 financial report',type:'PREVENTIVE MAINTENANCE',priority:'High',due:'2026-03-31',status:'Completed',assignee:'JAKIR',serial:'SN-2024-004',note:'',createdAt:NOW-10*24*H,completedAt:NOW-1*24*H,attachments:[]},
+    {id:5,jobNum:5,name:'Setup CI/CD pipeline',type:'INSTALLATION',priority:'Medium',due:'2026-04-15',status:'Not Started',assignee:'RABI',serial:'',note:'',createdAt:NOW-1*24*H,completedAt:null,attachments:[]},
+    {id:6,jobNum:6,name:'Client presentation',type:'DEMONSTRATION',priority:'Urgent',due:'2026-04-06',status:'In Progress',assignee:'SARAN',serial:'SN-2024-006',note:'',createdAt:NOW-4*24*H,completedAt:null,attachments:[]},
+    {id:7,jobNum:7,name:'Database migration',type:'PREVENTIVE MAINTENANCE',priority:'High',due:'2026-04-08',status:'Not Started',assignee:'HAITHAM',serial:'SN-2024-007',note:'',createdAt:NOW-2*24*H,completedAt:null,attachments:[]},
+    {id:8,jobNum:8,name:'Social media campaign',type:'DELIVERY',priority:'Low',due:'2026-04-20',status:'Completed',assignee:'MOHAMMED',serial:'',note:'',createdAt:NOW-8*24*H,completedAt:NOW-3*24*H,attachments:[]},
+    {id:9,jobNum:9,name:'Hardware installation',type:'INSTALLATION',priority:'High',due:'2026-04-07',status:'Completed',assignee:'RAYMART',serial:'SN-2024-009',note:'',createdAt:NOW-6*24*H,completedAt:NOW-2*24*H,attachments:[]},
+    {id:10,jobNum:10,name:'Emergency server fix',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-03',status:'Completed',assignee:'JAKIR',serial:'SN-2024-010',note:'',createdAt:NOW-12*H,completedAt:NOW-4*H,attachments:[]},
   ],
   nextTaskId:11,
   nextUserId:8,
+  nextJobNum:11,
   emailjs:{
     publicKey:'vUhMjUmgrmWwXJf5L',
     serviceId:'service_qlsvohn',
@@ -858,14 +859,14 @@ function renderTasks(){
   const tbEl=document.getElementById('task-toolbar');
   if(isAdmin){
     tbEl.innerHTML=`
-      <input type="text" id="search" placeholder="Search tasks…" oninput="renderTaskList()" style="flex:1;min-width:140px;"/>
+      <input type="text" id="search" placeholder="Search tasks, serial #…" oninput="renderTaskList()" style="flex:1;min-width:140px;"/>
       <select id="f-status" onchange="renderTaskList()"><option value="">All statuses</option>${STATUSES.map(s=>`<option>${s}</option>`).join('')}</select>
       <select id="f-prio" onchange="renderTaskList()"><option value="">All priorities</option>${PRIORITIES.map(p=>`<option>${p}</option>`).join('')}</select>
       <select id="f-assignee" onchange="renderTaskList()"><option value="">All employees</option>${EMPLOYEES_LIST.map(e=>`<option>${e}</option>`).join('')}</select>
       <select id="f-type" onchange="renderTaskList()"><option value="">All types</option>${TASK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>`;
   } else {
     tbEl.innerHTML=`
-      <input type="text" id="search" placeholder="Search your tasks…" oninput="renderTaskList()" style="flex:1;min-width:140px;"/>
+      <input type="text" id="search" placeholder="Search tasks, serial #…" oninput="renderTaskList()" style="flex:1;min-width:140px;"/>
       <select id="f-status" onchange="renderTaskList()"><option value="">All statuses</option>${STATUSES.map(s=>`<option>${s}</option>`).join('')}</select>
       <select id="f-prio" onchange="renderTaskList()"><option value="">All priorities</option>${PRIORITIES.map(p=>`<option>${p}</option>`).join('')}</select>`;
   }
@@ -886,7 +887,7 @@ function getVisibleTasks(){
     if(search){
       const fields=[
         t.name,
-        t.serial,
+        t.serial, t.jobNum?String(t.jobNum):'', t.jobNum?'#'+String(t.jobNum).padStart(4,'0'):'',
         t.assignee,
         t.type,
         t.priority,
@@ -964,10 +965,12 @@ function renderTaskList(){
     return `<div class="task-row ${state}" onclick="openTaskPanel(${t.id})">
       <div class="task-check ${checked?'checked':''}" onclick="event.stopPropagation();toggleTask(${t.id})" title="Mark complete"></div>
       <div style="min-width:0;">
-        <div class="task-name ${checked?'strike':''}">${escH(t.name)}</div>
+        <div class="task-name ${checked?'strike':''}">
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--orange);font-weight:700;margin-right:5px;">${fmtJobNum(t.jobNum)}</span>${escH(t.name)}
+        </div>
         <div style="display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;">
           ${t.type?`<span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;">${escH(t.type)}</span>`:''}
-          ${t.serial?`<span style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;">📟 ${escH(t.serial)}</span>`:''}
+          ${t.serial?`<span style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="event.stopPropagation();openSerialHistory('${t.serial.replace(/'/g,"\'")}');" title="View all jobs for this device">📟 ${escH(t.serial)}</span>`:''}
           ${attCount>0?`<span style="font-size:10px;color:var(--text3);">📎 ${attCount}</span>`:''}
           ${checked&&rt!=null?`<span style="font-size:10px;color:var(--green);font-family:'DM Mono',monospace;">⏱ ${fmtH(rt)}</span>`:''}
         </div>
@@ -1179,17 +1182,37 @@ function openTaskPanel(id){
         <button class="panel-close" onclick="closePanel()">×</button>
       </div>
 
+      ${(()=>{
+        const warrantyAlerts=t.serial?checkWarranties(t.serial,t.id):[];
+        return warrantyAlerts.length>0?`
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          ${warrantyAlerts.map(w=>`
+          <div style="padding:10px 14px;border-radius:var(--radius);font-size:12px;display:flex;gap:10px;border:1px solid;
+            ${w.level==='danger'?'background:var(--red-s);border-color:rgba(248,113,113,0.35);color:var(--red);':'background:var(--yellow-s);border-color:rgba(251,191,36,0.35);color:var(--yellow);}">
+            <span style="font-size:16px;flex-shrink:0;">${w.icon}</span>
+            <div><strong>${escH(w.title)}</strong><div style="margin-top:3px;opacity:0.85;line-height:1.5;">${escH(w.message)}</div></div>
+          </div>`).join('')}
+        </div>`:'';
+      })()}
+
       <div class="panel-section">
         <div class="panel-section-title">Task Details</div>
         <div class="meta-grid">
+          <div class="meta-item"><div class="meta-item-label">Job #</div><div class="meta-item-val" style="font-family:'DM Mono',monospace;font-size:15px;font-weight:700;color:var(--orange);">${fmtJobNum(t.jobNum)}</div></div>
           <div class="meta-item"><div class="meta-item-label">Assigned to</div><div class="meta-item-val" style="display:flex;align-items:center;gap:6px;">${avatarEl(t.assignee||'',20)}<span>${escH(t.assignee||'—')}</span></div></div>
           <div class="meta-item"><div class="meta-item-label">Task type</div><div class="meta-item-val">${escH(t.type||'—')}</div></div>
           <div class="meta-item"><div class="meta-item-label">Due date</div><div class="meta-item-val">${escH(new Date(t.due).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</div></div>
-          <div class="meta-item"><div class="meta-item-label">Machine serial #</div><div class="meta-item-val" style="color:${t.serial?'var(--accent)':'var(--text3)'};">${escH(t.serial||'Not specified')}</div></div>
+          <div class="meta-item"><div class="meta-item-label">Machine serial #</div>
+            <div class="meta-item-val" style="color:${t.serial?'var(--accent)':'var(--text3)'};">
+              ${t.serial?`<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="closePanel();setTimeout(()=>openSerialHistory('${t.serial.replace(/'/g,"\'")}'),50)" title="View full device history">${escH(t.serial)} 🕐</span>`:'Not specified'}
+            </div>
+          </div>
           <div class="meta-item"><div class="meta-item-label">Created</div><div class="meta-item-val">${fmtDate(t.createdAt)}</div></div>
           <div class="meta-item"><div class="meta-item-label">Response time</div><div class="meta-item-val" style="color:${rt!=null?'var(--green)':'var(--text3)'};">${fmtH(rt)}</div></div>
+          ${t.installDate?`<div class="meta-item"><div class="meta-item-label">Install date</div><div class="meta-item-val" style="color:var(--green);">🔧 ${escH(t.installDate)}</div></div>`:''}
         </div>
         ${t.note?`<div style="margin-top:10px;background:var(--surface2);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text2);">${escH(t.note)}</div>`:''}
+        ${t.serial?`<button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="closePanel();setTimeout(()=>openSerialHistory('${t.serial.replace(/'/g,"\'")}'),50)">🕐 View device history (${db.tasks.filter(x=>x.serial===t.serial).length} jobs)</button>`:''}
       </div>
 
       ${repairHTML}
@@ -1428,6 +1451,10 @@ function openTaskModal(t){
         <div class="field"><label>Due date *</label><input type="date" id="m-due" value="${isEdit?t.due:''}"/></div>
       </div>
       <div class="field" id="status-field"><label>Status</label><select id="m-status">${STATUSES.map(s=>`<option ${isEdit&&t.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field" id="install-date-field" style="display:${isEdit&&t.type==='INSTALLATION'||(!isEdit)?'block':'none'};">
+        <label>Installation Date <span style="color:var(--text3);font-size:11px;">(for INSTALLATION tasks — enables 3-year warranty tracking)</span></label>
+        <input type="date" id="m-install-date" value="${isEdit&&t.installDate?t.installDate:''}" />
+      </div>
       <div class="field"><label>Notes (optional)</label><textarea id="m-note" placeholder="Extra details…">${isEdit?escH(t.note||''):''}</textarea></div>
       <div class="modal-footer">
         <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
@@ -1447,6 +1474,8 @@ let _pendingRepairReport=null;
 let _pendingServiceReport=null;
 
 function onTaskTypeChange(val, skipDueReset){
+  const idf=document.getElementById('install-date-field');
+  if(idf)idf.style.display=val==='INSTALLATION'?'block':'none';
   const rf=document.getElementById('repair-fields');
   const af=document.getElementById('assignee-field');
   const priSel=document.getElementById('m-prio');
@@ -1533,6 +1562,7 @@ function saveTaskModal(editId){
 
   if(editId){
     const t=db.tasks.find(x=>x.id===editId);if(!t)return;
+    _prevAssignee=t.assignee||''; // capture before overwrite
     t.name=name;t.type=type;
     t.serial=document.getElementById('m-serial').value.trim();
     if(type==='REPAIR REQUEST'){
@@ -1545,6 +1575,9 @@ function saveTaskModal(editId){
     t.due=due;
     t.status=document.getElementById('m-status').value;
     t.note=document.getElementById('m-note').value.trim();
+    if(type==='INSTALLATION'){
+      t.installDate=document.getElementById('m-install-date')?.value||null;
+    }
     if(type==='REPAIR REQUEST'){
       t.repairNum=repairNum;
       t.quotationAssignee=quotationAssignee;
@@ -1554,15 +1587,20 @@ function saveTaskModal(editId){
     }
   } else {
     const task={
-      id:db.nextTaskId++,name,type,
+      id:db.nextTaskId++,
+      jobNum:db.nextJobNum||(db.nextJobNum=db.tasks.length+1),
+      name,type,
       serial:document.getElementById('m-serial').value.trim(),
       assignee:type==='REPAIR REQUEST'?repairAssignee:(document.getElementById('m-assignee')?.value||''),
       priority:type==='REPAIR REQUEST'?'High':document.getElementById('m-prio').value,
       due,
       status:document.getElementById('m-status').value,
       note:document.getElementById('m-note').value.trim(),
-      createdAt:Date.now(),completedAt:null,attachments:[]
+      createdAt:Date.now(),completedAt:null,
+      installDate:type==='INSTALLATION'?document.getElementById('m-install-date')?.value||null:null,
+      attachments:[]
     };
+    db.nextJobNum=(db.nextJobNum||db.tasks.length)+1;
     if(type==='REPAIR REQUEST'){
       task.repairNum=repairNum;
       task.serviceReport=_pendingServiceReport||null;
@@ -1577,6 +1615,27 @@ function saveTaskModal(editId){
   _pendingRepairReport=null;
   _pendingServiceReport=null;
   closeModal();saveData();renderTaskList();toast(editId?'Task updated ✓':'Task added ✓','success');
+
+  // ── Send assignment email ──
+  if(editId){
+    // Edited task: notify if assignee changed
+    const updated=db.tasks.find(x=>x.id===editId);
+    if(updated&&updated.assignee){
+      const prevAssignee=_prevAssignee||'';
+      if(updated.assignee!==prevAssignee){
+        const assignedUser=db.users.find(u=>u.name===updated.assignee);
+        if(assignedUser)dispatchAssignmentEmail(assignedUser,updated,'reassigned');
+      }
+    }
+  } else {
+    // New task: notify the assignee
+    const newTask=db.tasks[db.tasks.length-1];
+    if(newTask&&newTask.assignee){
+      const assignedUser=db.users.find(u=>u.name===newTask.assignee);
+      if(assignedUser)dispatchAssignmentEmail(assignedUser,newTask,'new');
+    }
+  }
+  _prevAssignee=null;
 }
 function closeModal(){document.getElementById('modal-root').innerHTML='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closePanel();}});
@@ -1590,7 +1649,8 @@ let emailjsReady = false;
 const EMAILJS_FALLBACK={
   publicKey:'vUhMjUmgrmWwXJf5L',
   serviceId:'service_qlsvohn',
-  templateId:'template_gzloheq'
+  templateId:'template_gzloheq',
+  assignTemplateId:'' // set in Admin Panel → Email Notifications
 };
 function getEmailJSConfig(){
   const stored=db.emailjs||{};
@@ -1735,6 +1795,162 @@ function dispatchEmailNotif(user,task,forceIgnoreToggle){
       toast('Email failed: '+(err.text||err.message||JSON.stringify(err)),'error');
     });
 }
+
+// ══════════════════════════════════════════════
+//  WARRANTY & SERIAL HISTORY
+// ══════════════════════════════════════════════
+function fmtJobNum(n){return'#'+String(n||0).padStart(4,'0');}
+
+function checkWarranties(serial,currentTaskId){
+  if(!serial)return[];
+  const alerts=[];
+  const now=Date.now();
+  const THREE_YEARS=3*365.25*24*3600000;
+
+  // Check 3-year installation warranty
+  const installs=db.tasks.filter(t=>
+    t.serial===serial&&t.type==='INSTALLATION'&&t.installDate&&t.id!==currentTaskId
+  );
+  installs.forEach(inst=>{
+    const installTs=new Date(inst.installDate).getTime();
+    const warrantyEnd=installTs+THREE_YEARS;
+    if(now<warrantyEnd){
+      const daysLeft=Math.round((warrantyEnd-now)/86400000);
+      const endDate=new Date(warrantyEnd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+      alerts.push({
+        type:'install-warranty',
+        level:'warning',
+        icon:'🛡',
+        title:'Device still under installation warranty',
+        message:`Installed on ${new Date(inst.installDate).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} — 3-year warranty expires ${endDate} (${daysLeft} days remaining). Job: ${fmtJobNum(inst.jobNum)} "${inst.name}"`
+      });
+    }
+  });
+
+  // Check repair warranty still active
+  const repairsDone=db.tasks.filter(t=>
+    t.serial===serial&&
+    t.type==='REPAIR REQUEST'&&
+    t.quotation&&t.quotation.warranty&&
+    t.id!==currentTaskId&&
+    (t.repairStatus==='Invoiced'||t.repairStatus==='Submitted to Central Workshop'||t.repairStatus==='Repair Completed')
+  );
+  repairsDone.forEach(rep=>{
+    // Parse warranty string — try to extract months/years/days
+    const w=rep.quotation.warranty.toLowerCase();
+    let months=0;
+    const mMatch=w.match(/(\d+)\s*month/);
+    const yMatch=w.match(/(\d+)\s*year/);
+    const dMatch=w.match(/(\d+)\s*day/);
+    if(yMatch)months+=parseInt(yMatch[1])*12;
+    if(mMatch)months+=parseInt(mMatch[1]);
+    if(dMatch)months+=parseInt(dMatch[1])/30;
+    if(months>0){
+      const repairDate=new Date(rep.completedAt||rep.createdAt);
+      const warrantyEnd=new Date(repairDate);
+      warrantyEnd.setMonth(warrantyEnd.getMonth()+Math.round(months));
+      if(now<warrantyEnd.getTime()){
+        const daysLeft=Math.round((warrantyEnd.getTime()-now)/86400000);
+        alerts.push({
+          type:'repair-warranty',
+          level:'danger',
+          icon:'⚠️',
+          title:'Active repair warranty — new repair request may not be needed',
+          message:`Repair job ${fmtJobNum(rep.jobNum)} "${rep.name}" has warranty "${rep.quotation.warranty}" from ${rep.quotation.vendor||'vendor'} — expires ${warrantyEnd.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} (${daysLeft} days left). Consider claiming warranty before proceeding.`
+        });
+      }
+    }
+  });
+  return alerts;
+}
+
+function openSerialHistory(serial){
+  if(!serial)return;
+  const tasks=db.tasks.filter(t=>t.serial===serial).sort((a,b)=>b.createdAt-a.createdAt);
+  const warranties=checkWarranties(serial,null);
+
+  document.getElementById('panel-root').innerHTML=`
+  <div class="panel-bg" id="panel-bg" onclick="if(event.target===this)closePanel()">
+    <div class="panel" style="max-width:580px;">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">📟 Serial: ${escH(serial)}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:3px;">${tasks.length} job${tasks.length!==1?'s':''} found for this device</div>
+        </div>
+        <button class="panel-close" onclick="closePanel()">×</button>
+      </div>
+
+      ${warranties.length>0?`
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+        ${warranties.map(w=>`
+        <div style="padding:10px 14px;border-radius:var(--radius);font-size:12px;display:flex;gap:10px;border:1px solid;
+          ${w.level==='danger'?'background:var(--red-s);border-color:rgba(248,113,113,0.35);color:var(--red);':'background:var(--yellow-s);border-color:rgba(251,191,36,0.35);color:var(--yellow);}">
+          <span style="font-size:16px;flex-shrink:0;">${w.icon}</span>
+          <div><strong>${escH(w.title)}</strong><div style="margin-top:3px;opacity:0.85;">${escH(w.message)}</div></div>
+        </div>`).join('')}
+      </div>`:''}
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${tasks.length===0?'<div style="text-align:center;padding:2rem;color:var(--text3);">No tasks found</div>':
+          tasks.map(t=>{
+            const state=taskState(t);
+            const isRepair=t.type==='REPAIR REQUEST';
+            const stateColor=t.status==='Completed'?'var(--green)':state==='overdue'?'var(--red)':state==='due-soon'?'var(--yellow)':'var(--text2)';
+            return`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;cursor:pointer;" onclick="closePanel();setTimeout(()=>openTaskPanel(${t.id}),50)">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                    <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--orange);font-weight:600;">${fmtJobNum(t.jobNum)}</span>
+                    <span style="font-size:11px;padding:1px 7px;border-radius:99px;background:var(--surface3);color:var(--text2);font-family:'DM Mono',monospace;">${escH(t.type)}</span>
+                    ${isRepair?`<span style="font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(251,146,60,0.15);color:var(--orange);">🔧 REPAIR</span>`:''}
+                  </div>
+                  <div style="font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escH(t.name)}</div>
+                  <div style="font-size:11px;color:var(--text3);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <span>👤 ${escH(t.assignee||'—')}</span>
+                    <span>📅 ${fmtDate(t.createdAt)}</span>
+                    ${t.installDate?`<span>🔧 Installed: ${escH(t.installDate)}</span>`:''}
+                    ${isRepair&&t.repairStatus?`<span>🔄 ${escH(t.repairStatus)}</span>`:''}
+                  </div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div style="font-size:11px;font-weight:600;color:${stateColor};">${escH(t.status)}</div>
+                  ${t.quotation&&t.quotation.warranty?`<div style="font-size:10px;color:var(--green);margin-top:2px;">🛡 ${escH(t.quotation.warranty)}</div>`:''}
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function dispatchAssignmentEmail(user,task,reason){
+  if(!user||!user.email)return;
+  const cfg=getEmailJSConfig();
+  if(!cfg.publicKey||!cfg.serviceId||!cfg.assignTemplateId&&!cfg.templateId)return;
+  if(!window.emailjs)return;
+  try{emailjs.init({publicKey:cfg.publicKey});}catch(e){return;}
+  const templateId=cfg.assignTemplateId||cfg.templateId; // use dedicated template or fall back to same one
+  const params={
+    to_name: user.name||'Team Member',
+    to_email: user.email,
+    task_name: task.name||'—',
+    task_type: task.type||'—',
+    task_priority: task.priority||'—',
+    task_due: task.due?new Date(task.due).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—',
+    task_note: task.note||'No additional notes',
+    task_status: task.status||'Not Started',
+    reason: reason==='new'?'You have been assigned a new task':'You have been reassigned to a task',
+    assigned_by: currentUser?currentUser.name:'Admin',
+    app_name: 'Task Tracker Pro'
+  };
+  console.log('[EmailJS] Assignment email to',user.email,params);
+  emailjs.send(cfg.serviceId, templateId, params)
+    .then(res=>{console.log('[EmailJS] Assignment email sent:',res);toast('Assignment email sent to '+user.name+' ✓','success');})
+    .catch(err=>{console.error('[EmailJS] Assignment email failed:',err);});
+}
+
+let _prevAssignee=null; // tracks assignee before edit
 
 // ══════════════════════════════════════════════
 //  DASHBOARD
@@ -1914,13 +2130,17 @@ function renderAdmin(){
           <div class="field"><label>Service ID</label>
             <input type="text" id="ejs-svc" value="${escH(cfg.serviceId||'')}" placeholder="e.g. service_xxxxxx" style="font-family:'DM Mono',monospace;font-size:12px;"/>
           </div>
-          <div class="field"><label>Template ID</label>
+          <div class="field"><label>Template ID — Task Completed</label>
             <input type="text" id="ejs-tpl" value="${escH(cfg.templateId||'')}" placeholder="e.g. template_xxxxxx" style="font-family:'DM Mono',monospace;font-size:12px;"/>
           </div>
         </div>
+        <div class="field"><label>Template ID — Task Assigned <span style="color:var(--text3);font-weight:400;">(optional — uses completed template if blank)</span></label>
+          <input type="text" id="ejs-tpl-assign" value="${escH(cfg.assignTemplateId||'')}" placeholder="e.g. template_yyyyyy" style="font-family:'DM Mono',monospace;font-size:12px;"/>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button class="btn btn-primary btn-sm" onclick="saveEmailJSConfig()">💾 Save keys</button>
-          <button class="btn btn-ghost btn-sm" onclick="testEmailJSConfig()">📧 Send test email</button>
+          <button class="btn btn-ghost btn-sm" onclick="testEmailJSConfig()">📧 Test completion email</button>
+          <button class="btn btn-ghost btn-sm" onclick="testAssignmentEmail()">📋 Test assignment email</button>
         </div>
         <div style="margin-top:12px;font-size:11px;color:var(--text3);line-height:1.6;">
           Get these from <strong style="color:var(--text2);">dashboard.emailjs.com → Account → API Keys</strong> (Public Key) and <strong style="color:var(--text2);">Email Services</strong> / <strong style="color:var(--text2);">Email Templates</strong> for the IDs.<br/>
@@ -2050,12 +2270,33 @@ function saveEmailJSConfig(){
   const key=document.getElementById('ejs-key')?.value.trim();
   const svc=document.getElementById('ejs-svc')?.value.trim();
   const tpl=document.getElementById('ejs-tpl')?.value.trim();
-  if(!key||!svc||!tpl){toast('All three fields are required','error');return;}
-  db.emailjs={publicKey:key,serviceId:svc,templateId:tpl};
-  emailjsReady=false; // force re-init with new key
+  const tplAssign=document.getElementById('ejs-tpl-assign')?.value.trim()||'';
+  if(!key||!svc||!tpl){toast('Public Key, Service ID and Completion Template ID are required','error');return;}
+  db.emailjs={publicKey:key,serviceId:svc,templateId:tpl,assignTemplateId:tplAssign};
+  emailjsReady=false;
   saveData();
   renderAdmin();
   toast('EmailJS keys saved ✓','success');
+}
+
+function testAssignmentEmail(){
+  if(!currentUser.email){toast('Set your email in Settings first','error');return;}
+  const cfg=getEmailJSConfig();
+  const prev=db.emailjs;
+  db.emailjs={
+    publicKey:document.getElementById('ejs-key')?.value.trim()||cfg.publicKey,
+    serviceId:document.getElementById('ejs-svc')?.value.trim()||cfg.serviceId,
+    templateId:document.getElementById('ejs-tpl')?.value.trim()||cfg.templateId,
+    assignTemplateId:document.getElementById('ejs-tpl-assign')?.value.trim()||cfg.assignTemplateId||''
+  };
+  dispatchAssignmentEmail(
+    currentUser,
+    {name:'Test Task — Sample Assignment',type:'INSTALLATION',priority:'High',
+     due:new Date(Date.now()+7*24*3600000).toISOString().slice(0,10),
+     note:'This is a test assignment notification.',status:'Not Started'},
+    'new'
+  );
+  db.emailjs=prev;
 }
 
 function testEmailJSConfig(){

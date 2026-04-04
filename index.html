@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Task Tracker Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#181c27;--surface2:#1e2436;--surface3:#242b3d;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--border3:rgba(255,255,255,0.2);
+  --text:#e8eaf0;--text2:#8b90a0;--text3:#555b6e;
+  --accent:#4f7cff;--green:#34d399;--yellow:#fbbf24;--red:#f87171;--purple:#a78bfa;--orange:#fb923c;
+  --green-s:rgba(52,211,153,0.12);--yellow-s:rgba(251,191,36,0.12);
+  --red-s:rgba(248,113,113,0.12);--accent-s:rgba(79,124,255,0.12);--purple-s:rgba(167,139,250,0.12);
+  --radius:10px;--radius-lg:14px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── Login screen ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1rem}
+.login-box{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:2.5rem;width:100%;max-width:380px}
+.login-logo{text-align:center;margin-bottom:2rem}
+.login-logo h1{font-size:22px;font-weight:600;letter-spacing:-0.5px;margin-top:10px}
+.login-logo p{font-size:13px;color:var(--text2);margin-top:4px}
+.login-error{background:var(--red-s);border:1px solid rgba(248,113,113,0.3);border-radius:var(--radius);padding:9px 12px;font-size:13px;color:var(--red);margin-bottom:14px;display:none}
+
+/* ── App shell ── */
+#app{display:none;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:var(--surface);border-right:1px solid var(--border);padding:1.25rem 0;display:flex;flex-direction:column;z-index:50}
+.sidebar-logo{padding:0 1.25rem 1.25rem;border-bottom:1px solid var(--border);margin-bottom:0.5rem}
+.sidebar-logo h2{font-size:16px;font-weight:600;letter-spacing:-0.3px}
+.sidebar-logo p{font-size:11px;color:var(--text3);margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 1.25rem;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;transition:all 0.15s;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-item.active{color:var(--text);background:var(--accent-s);border-right:2px solid var(--accent)}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-section{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;padding:12px 1.25rem 4px;margin-top:4px}
+.sidebar-footer{margin-top:auto;padding:1rem 1.25rem;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px}
+.user-chip-info{flex:1;min-width:0}
+.user-chip-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-chip-role{font-size:11px;color:var(--text3)}
+.btn-logout{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px;transition:color 0.15s}
+.btn-logout:hover{color:var(--red)}
+.main{margin-left:220px;padding:2rem;min-height:100vh}
+.page{display:none}.page.active{display:block}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.75rem;gap:1rem;flex-wrap:wrap}
+.page-header h1{font-size:22px;font-weight:600;letter-spacing:-0.5px}
+.page-header p{font-size:13px;color:var(--text2);margin-top:3px}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0 16px;height:38px;border-radius:var(--radius);font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;border:none;transition:opacity 0.15s,transform 0.1s;white-space:nowrap}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{opacity:0.88}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{color:var(--text);border-color:var(--border3)}
+.btn-danger{background:var(--red-s);color:var(--red);border:1px solid rgba(248,113,113,0.25)}.btn-danger:hover{opacity:0.85}
+.btn-sm{height:30px;padding:0 12px;font-size:12px}
+.btn-icon{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+
+/* ── Form fields ── */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:500}
+.field input,.field select,.field textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px;outline:none;transition:border-color 0.15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{resize:vertical;min-height:70px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ── Stats cards ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:600;line-height:1}
+.c-green{color:var(--green)}.c-yellow{color:var(--yellow)}.c-red{color:var(--red)}.c-purple{color:var(--purple)}.c-orange{color:var(--orange)}
+
+/* ── Progress ── */
+.progress-wrap{margin-bottom:1.5rem}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px}
+.progress-bar{height:5px;background:var(--border2);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:99px;transition:width 0.4s}
+
+/* ── Alerts ── */
+.alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:1.25rem}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;display:flex;align-items:center;gap:8px;border:1px solid}
+.alert.danger{background:var(--red-s);border-color:rgba(248,113,113,0.25);color:var(--red)}
+.alert.warning{background:var(--yellow-s);border-color:rgba(251,191,36,0.25);color:var(--yellow)}
+.alert.info{background:var(--accent-s);border-color:rgba(79,124,255,0.25);color:var(--accent)}
+
+/* ── Toolbar ── */
+.toolbar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.toolbar input[type=text],.toolbar select{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:13px;padding:0 12px;height:38px;outline:none;transition:border-color 0.15s}
+.toolbar input[type=text]{flex:1;min-width:140px}
+.toolbar input[type=text]:focus,.toolbar select:focus{border-color:var(--accent)}
+.toolbar select{cursor:pointer}
+
+/* ── Task list ── */
+.task-list{display:flex;flex-direction:column;gap:5px}
+.task-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;display:grid;grid-template-columns:22px 1fr auto auto 28px 100px 28px;gap:10px;align-items:center;transition:border-color 0.15s,background 0.15s;cursor:pointer}
+.task-row:hover{border-color:var(--border2)}
+.task-row.overdue{border-left:3px solid var(--red);background:rgba(248,113,113,0.04)}
+.task-row.due-soon{border-left:3px solid var(--yellow);background:rgba(251,191,36,0.04)}
+.task-row.done{opacity:0.45}
+.task-check{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0}
+.task-check:hover{border-color:var(--green)}
+.task-check.checked{background:var(--green-s);border-color:var(--green)}
+.task-check.checked::after{content:'';display:block;width:5px;height:9px;border:2px solid var(--green);border-left:none;border-top:none;transform:rotate(45deg) translate(-1px,-1px)}
+.task-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-name.strike{text-decoration:line-through;color:var(--text3)}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:500;text-align:center;font-family:'DM Mono',monospace;flex-shrink:0}
+.badge.urgent{background:rgba(248,113,113,0.15);color:var(--red)}
+.badge.high{background:rgba(251,191,36,0.15);color:var(--yellow)}
+.badge.medium{background:rgba(79,124,255,0.15);color:var(--accent)}
+.badge.low{background:rgba(139,144,160,0.1);color:var(--text2)}
+.due-label{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;flex-shrink:0}
+.due-label.danger{color:var(--red);font-weight:500}
+.due-label.warn{color:var(--yellow);font-weight:500}
+.status-sel{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-family:inherit;font-size:12px;padding:4px 6px;cursor:pointer;outline:none;width:100%}
+.status-sel:focus{border-color:var(--accent)}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;padding:2px;border-radius:5px;transition:color 0.15s,background 0.15s}
+.del-btn:hover{color:var(--red);background:var(--red-s)}
+.avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0}
+.empty{text-align:center;padding:3rem;color:var(--text3);font-size:14px}
+
+/* ── Task detail panel ── */
+.panel-bg{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:flex;justify-content:flex-end;backdrop-filter:blur(3px)}
+.panel{background:var(--surface);width:100%;max-width:520px;height:100%;overflow-y:auto;padding:1.75rem;animation:slide-right 0.25s ease}
+@keyframes slide-right{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.panel-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:1rem}
+.panel-title{font-size:17px;font-weight:600}
+.panel-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px;line-height:1;padding:2px;margin-top:-2px}
+.panel-close:hover{color:var(--text)}
+.panel-section{margin-bottom:1.5rem}
+.panel-section-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meta-item{background:var(--surface2);border-radius:8px;padding:10px 12px}
+.meta-item-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px}
+.meta-item-val{font-size:13px;color:var(--text);font-weight:500}
+
+/* ── File upload area ── */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--radius);padding:1.5rem;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s;position:relative}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:var(--accent-s)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone-icon{font-size:24px;margin-bottom:8px}
+.upload-zone p{font-size:13px;color:var(--text2)}
+.upload-zone span{font-size:11px;color:var(--text3);margin-top:4px;display:block}
+.attachment-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.attachment-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)}
+.attachment-thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;flex-shrink:0;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:18px}
+.attachment-thumb img{width:36px;height:36px;border-radius:6px;object-fit:cover}
+.attachment-name{font-size:12px;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attachment-size{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;flex-shrink:0}
+.attachment-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;line-height:1;flex-shrink:0}
+.attachment-del:hover{color:var(--red)}
+
+/* ── Modal ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;z-index:300;padding:1rem;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:1.75rem;width:100%;max-width:480px;animation:slide-up 0.2s ease;max-height:90vh;overflow-y:auto}
+@keyframes slide-up{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:1.25rem}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem}
+
+/* ── Completion popup ── */
+.cp-popup{position:fixed;top:1.5rem;right:1.5rem;z-index:500;background:var(--surface);border:1px solid rgba(52,211,153,0.45);border-radius:var(--radius-lg);padding:14px 18px 14px 14px;min-width:270px;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,0.5);animation:pop-in 0.3s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes pop-in{from{transform:translateY(-12px) scale(0.95);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.cp-head{font-size:12px;font-weight:600;color:var(--green);margin-bottom:5px}
+.cp-name{font-size:14px;color:var(--text);margin-bottom:4px;font-weight:500}
+.cp-meta{font-size:11px;color:var(--text2);font-family:'DM Mono',monospace}
+.cp-close{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;line-height:1}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;font-size:13px;color:var(--text);z-index:600;animation:toast-in 0.25s ease;box-shadow:0 8px 32px rgba(0,0,0,0.4)}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Table ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border2)}
+td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,0.02)}
+tr:last-child td{border-bottom:none}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px}
+.card-title{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px}
+.dash-grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bar-label{font-size:11px;color:var(--text2);width:120px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'DM Mono',monospace}
+.bar-track{flex:1;height:7px;background:var(--border2);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;transition:width 0.5s}
+.bar-val{font-size:11px;color:var(--text2);width:36px;text-align:right;font-family:'DM Mono',monospace;flex-shrink:0}
+.rt-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.rt-row:last-child{border-bottom:none}
+.rt-val{font-size:12px;font-family:'DM Mono',monospace}
+.rt-val.good{color:var(--green)}.rt-val.warn{color:var(--yellow)}.rt-val.bad{color:var(--red)}
+.no-data{font-size:13px;color:var(--text3);padding:1rem 0;text-align:center}
+
+/* ── Access toggle ── */
+.access-grid{display:grid;grid-template-columns:1fr auto auto auto auto;gap:0;font-size:13px}
+.access-grid .ag-header{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;padding:8px 12px;border-bottom:1px solid var(--border2);text-align:center}
+.access-grid .ag-header:first-child{text-align:left}
+.access-grid .ag-row{display:contents}
+.access-grid .ag-cell{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.access-grid .ag-cell:first-child{justify-content:flex-start;gap:10px}
+.toggle-wrap{position:relative;width:36px;height:20px;cursor:pointer}
+.toggle-wrap input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;inset:0;background:var(--surface2);border-radius:99px;border:1px solid var(--border2);transition:background 0.2s}
+.toggle-slider::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#555b6e;top:2px;left:2px;transition:transform 0.2s,background 0.2s}
+.toggle-wrap input:checked+.toggle-slider{background:rgba(52,211,153,0.2);border-color:rgba(52,211,153,0.4)}
+.toggle-wrap input:checked+.toggle-slider::after{transform:translateX(16px);background:var(--green)}
+
+/* ── Status badge ── */
+.status-badge{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:500;font-family:'DM Mono',monospace}
+.status-badge.active{background:var(--green-s);color:var(--green)}
+.status-badge.inactive{background:var(--red-s);color:var(--red)}
+.status-badge.admin{background:var(--purple-s);color:var(--purple)}
+
+/* ── Notif banner ── */
+.notif-banner{background:var(--accent-s);border:1px solid rgba(79,124,255,0.3);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--accent);margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn-perm{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-family:inherit;cursor:pointer;font-weight:500}
+
+/* ── Role badge ── */
+.role-pill{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;font-family:'DM Mono',monospace;text-transform:uppercase}
+.role-pill.admin{background:var(--purple-s);color:var(--purple)}
+.role-pill.employee{background:var(--accent-s);color:var(--accent)}
+
+/* ── My tasks view ── */
+.my-task-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:8px;cursor:pointer;transition:border-color 0.15s}
+.my-task-card:hover{border-color:var(--border2)}
+.my-task-card.overdue{border-left:3px solid var(--red)}
+.my-task-card.due-soon{border-left:3px solid var(--yellow)}
+
+/* ── Repair Request styles ── */
+.repair-banner{background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.3);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--orange);}
+.repair-stage{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);margin-bottom:8px;font-size:13px;}
+.repair-stage-icon{font-size:16px;flex-shrink:0;}
+.repair-stage.active-stage{border-color:rgba(79,124,255,0.5);background:var(--accent-s);}
+.repair-stage.done-stage{border-color:rgba(52,211,153,0.3);background:var(--green-s);opacity:0.7;}
+.quotation-box{background:var(--surface2);border:1px solid rgba(52,211,153,0.3);border-radius:var(--radius);padding:14px;margin-top:8px;}
+.quotation-box .q-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;}
+.quotation-box .q-val{font-size:14px;font-weight:600;color:var(--green);}
+.price-big{font-size:28px;font-weight:700;color:var(--green);font-family:'DM Mono',monospace;}
+
+/* ── Finance dashboard ── */
+.fin-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.fin-kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;}
+.fin-kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.fin-kpi.green::before{background:var(--green);}
+.fin-kpi.blue::before{background:var(--accent);}
+.fin-kpi.yellow::before{background:var(--yellow);}
+.fin-kpi.purple::before{background:var(--purple);}
+.fin-kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;}
+.fin-kpi-value{font-size:24px;font-weight:700;line-height:1;font-family:'DM Mono',monospace;}
+.fin-kpi-sub{font-size:11px;color:var(--text3);margin-top:5px;}
+.fin-kpi-delta{font-size:12px;font-weight:600;margin-top:4px;}
+.fin-kpi-delta.up{color:var(--green);}
+.fin-kpi-delta.down{color:var(--red);}
+.forecast-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1.25rem;}
+.forecast-card h3{font-size:15px;font-weight:600;margin-bottom:4px;}
+.forecast-card .fc-sub{font-size:12px;color:var(--text3);margin-bottom:1.25rem;}
+.month-bar-wrap{display:flex;align-items:flex-end;gap:6px;height:120px;margin-bottom:8px;}
+.month-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.month-bar{width:100%;border-radius:4px 4px 0 0;transition:height 0.5s;cursor:pointer;position:relative;}
+.month-bar:hover{opacity:0.8;}
+.month-bar-label{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;}
+.month-bar-val{font-size:9px;color:var(--text2);font-family:'DM Mono',monospace;}
+.forecast-input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.forecast-input-grid .field{margin-bottom:0;}
+.fin-table th,.fin-table td{padding:10px 12px;}
+.repair-income-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.repair-income-row:last-child{border-bottom:none;}
+
+/* ── Settings page ── */
+.settings-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1.25rem}
+.settings-section-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.settings-section-desc{font-size:12px;color:var(--text3);margin-bottom:1.25rem}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:1rem}
+.settings-row:last-child{border-bottom:none;padding-bottom:0}
+.settings-row-label{font-size:13px;color:var(--text);font-weight:500}
+.settings-row-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.email-status{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:500;font-family:'DM Mono',monospace}
+.email-status.linked{background:var(--green-s);color:var(--green)}
+.email-status.unlinked{background:var(--surface2);color:var(--text3)}
+
+/* ── Mobile bottom nav ── */
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border2);z-index:100;padding:0 4px env(safe-area-inset-bottom,0);}
+.mob-nav-inner{display:flex;justify-content:space-around;align-items:stretch;}
+.mob-nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;background:none;border:none;color:var(--text3);font-family:inherit;font-size:10px;font-weight:500;cursor:pointer;transition:color 0.15s;min-height:56px;}
+.mob-nav-btn.active{color:var(--accent);}
+.mob-nav-btn .mni{font-size:20px;line-height:1;}
+
+/* ── Mobile header ── */
+.mob-header{display:none;position:sticky;top:0;z-index:90;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;align-items:center;justify-content:space-between;}
+.mob-header-title{font-size:16px;font-weight:600;}
+.mob-menu-btn{background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;padding:4px 6px;border-radius:8px;line-height:1;}
+
+/* ── Mobile drawer ── */
+.mob-drawer-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;backdrop-filter:blur(3px);}
+.mob-drawer-bg.open{display:block;}
+.mob-drawer{position:fixed;left:0;top:0;bottom:0;width:260px;background:var(--surface);border-right:1px solid var(--border2);padding:1.25rem 0;display:flex;flex-direction:column;transform:translateX(-100%);transition:transform 0.25s ease;z-index:201;}
+.mob-drawer-bg.open .mob-drawer{transform:translateX(0);}
+.mob-drawer-logo{padding:0 1.25rem 1.25rem;border-bottom:1px solid var(--border);margin-bottom:0.5rem;}
+.mob-drawer-logo h2{font-size:16px;font-weight:600;}
+.mob-drawer-logo p{font-size:11px;color:var(--text3);margin-top:2px;}
+.mob-drawer-footer{margin-top:auto;padding:1rem 1.25rem;border-top:1px solid var(--border);}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .mob-nav{display:block}
+  .mob-header{display:flex}
+  .main{margin-left:0;padding:1rem;padding-bottom:80px;padding-top:0;}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .fin-kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .dash-grid-2{grid-template-columns:1fr}
+  .task-row{grid-template-columns:22px 1fr auto 28px}
+  .task-row .due-label,.task-row .status-sel{display:none}
+  .forecast-input-grid{grid-template-columns:1fr!important}
+  .field-row{grid-template-columns:1fr}
+  .page-header{flex-direction:column;gap:8px;}
+  .page-header h1{font-size:18px;}
+  .panel{max-width:100%!important;}
+  .modal{max-width:100%!important;}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .fin-kpi-grid{grid-template-columns:1fr 1fr}
+  .main{padding:0.75rem;padding-bottom:80px;padding-top:0;}
+}
+</style>
+</head>
+<body>
+
+<!-- ════ LOGIN SCREEN ════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div style="font-size:36px">⚙️</div>
+      <h1>Task Tracker Pro</h1>
+      <p>Sign in to your account</p>
+    </div>
+    <div class="login-error" id="login-error">Invalid username or password</div>
+    <div class="field"><label>Username</label><input type="text" id="login-user" placeholder="Enter username" autocomplete="username"/></div>
+    <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password"/></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;height:42px;font-size:14px" onclick="doLogin()">Sign in</button>
+  </div>
+</div>
+
+<!-- ════ APP SHELL ════ -->
+<!-- Mobile drawer overlay -->
+<div class="mob-drawer-bg" id="mob-drawer-bg" onclick="closeMobDrawer()">
+  <div class="mob-drawer" onclick="event.stopPropagation()">
+    <div class="mob-drawer-logo">
+      <h2>⚙️ Task Tracker</h2>
+      <p id="mob-sb-date"></p>
+    </div>
+    <div id="mob-nav-menu"></div>
+    <div class="mob-drawer-footer">
+      <div class="user-chip">
+        <div class="avatar" id="mob-sb-avatar" style="width:32px;height:32px;font-size:12px;"></div>
+        <div class="user-chip-info">
+          <div class="user-chip-name" id="mob-sb-name"></div>
+          <div class="user-chip-role" id="mob-sb-role"></div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()" title="Sign out">↩</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <!-- Mobile top header -->
+  <div class="mob-header" id="mob-header">
+    <button class="mob-menu-btn" onclick="openMobDrawer()">☰</button>
+    <span class="mob-header-title" id="mob-page-title">Tasks</span>
+    <button class="btn-logout" onclick="doLogout()" style="font-size:16px;">↩</button>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>⚙️ Task Tracker</h2>
+      <p id="sb-date"></p>
+    </div>
+    <div id="nav-menu"></div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="avatar" id="sb-avatar" style="width:32px;height:32px;font-size:12px;"></div>
+        <div class="user-chip-info">
+          <div class="user-chip-name" id="sb-name"></div>
+          <div class="user-chip-role" id="sb-role"></div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()" title="Sign out">↩</button>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div id="notif-wrap"></div>
+
+    <!-- Tasks page -->
+    <div class="page" id="page-tasks">
+      <div class="page-header">
+        <div><h1>Tasks</h1><p id="tasks-subtitle"></p></div>
+        <div style="display:flex;gap:8px" id="task-actions"></div>
+      </div>
+      <div class="alerts" id="alerts"></div>
+      <div class="stats-grid" id="task-stats"></div>
+      <div class="progress-wrap">
+        <div class="progress-meta"><span>Overall progress</span><span id="prog-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+      <div class="toolbar" id="task-toolbar"></div>
+      <div class="task-list" id="task-list"></div>
+      <div style="margin-top:1rem;font-size:12px;color:var(--text3);text-align:center"><span id="task-count"></span></div>
+    </div>
+
+    <!-- Dashboard page -->
+    <div class="page" id="page-dashboard">
+      <div class="page-header"><div><h1>Analytics Dashboard</h1><p>Response time &amp; performance tracking</p></div></div>
+      <div id="dash-content"></div>
+    </div>
+
+    <!-- Finance Dashboard page (admin only) -->
+    <div class="page" id="page-finance">
+      <div class="page-header">
+        <div><h1>💰 Finance Dashboard</h1><p id="finance-subtitle">Monthly income &amp; management forecast</p></div>
+        <button class="btn btn-ghost" onclick="renderFinance()">↺ Refresh</button>
+      </div>
+      <div id="finance-content"></div>
+    </div>
+
+    <!-- Admin page -->
+    <div class="page" id="page-admin">
+      <div class="page-header">
+        <div><h1>Admin Panel</h1><p>Manage accounts &amp; platform access</p></div>
+        <button class="btn btn-primary" onclick="openAddUser()">+ Add Employee</button>
+      </div>
+      <div id="admin-content"></div>
+    </div>
+
+    <!-- Settings page -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div><h1>Account Settings</h1><p>Manage your password and notification preferences</p></div>
+      </div>
+      <div id="settings-content"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Mobile bottom nav -->
+<nav class="mob-nav" id="mob-nav">
+  <div class="mob-nav-inner" id="mob-nav-inner"></div>
+</nav>
+
+<div id="modal-root"></div>
+<div id="panel-root"></div>
+<div id="popup-root"></div>
+<div id="toast-root"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONSTANTS & DATA
+// ══════════════════════════════════════════════
+const EMPLOYEES_LIST = ['HAITHAM','MOHAMMED','RAYMART','JAKIR','RABI','SARAN'];
+const TASK_TYPES     = ['EMERGENCY MAINTENANCE','PREVENTIVE MAINTENANCE','INSTALLATION','DELIVERY','DEMONSTRATION','REPAIR REQUEST'];
+const PRIORITIES     = ['Urgent','High','Medium','Low'];
+const STATUSES       = ['Not Started','In Progress','Completed','On Hold'];
+const REPAIR_STATUSES= ['Pending Report','Quotation Requested','Quotation Uploaded','Quotation Approved','In Repair','Repair Completed','Invoiced','Submitted to Central Workshop'];
+const SK             = 'ttp-v4';
+const SK_SB_URL      = 'ttp-sb-url';
+const SK_SB_KEY      = 'ttp-sb-key';
+const SK_SESSION     = 'ttp-session';
+const SB_URL         = 'https://sgnzblyuvcmvgnpddbhm.supabase.co';
+const SB_KEY         = 'sb_publishable_97btfwGnPhTZmKFhvU-q9g_wr8U4HFF';
+
+const AVATAR_COLORS=[
+  {bg:'rgba(79,124,255,0.2)',fg:'#7fa4ff'},{bg:'rgba(52,211,153,0.2)',fg:'#34d399'},
+  {bg:'rgba(251,191,36,0.2)',fg:'#fbbf24'},{bg:'rgba(167,139,250,0.2)',fg:'#a78bfa'},
+  {bg:'rgba(248,113,113,0.2)',fg:'#f87171'},{bg:'rgba(45,212,191,0.2)',fg:'#2dd4bf'},
+  {bg:'rgba(251,146,60,0.2)',fg:'#fb923c'},{bg:'rgba(163,230,53,0.2)',fg:'#a3e635'},
+];
+function avatarBg(name){
+  if(!name) return{bg:'rgba(139,144,160,0.15)',fg:'#8b90a0'};
+  let h=0;for(let i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))&0xffff;
+  return AVATAR_COLORS[h%AVATAR_COLORS.length];
+}
+function avatarEl(name,size=26){
+  const ac=avatarBg(name);
+  const init=(name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  return `<div class="avatar" style="background:${ac.bg};color:${ac.fg};width:${size}px;height:${size}px;font-size:${Math.round(size*0.38)}px;" title="${escH(name||'')}">${init}</div>`;
+}
+
+const NOW=Date.now(),H=3600000;
+const defaultData={
+  users:[
+    {id:'u0',username:'admin',password:'admin123',name:'Admin',role:'admin',active:true,
+      access:{tasks:true,dashboard:true,admin:true},createdAt:NOW-30*24*H},
+    ...EMPLOYEES_LIST.map((e,i)=>({
+      id:'u'+(i+1),username:e.toLowerCase(),password:'pass123',name:e,role:'employee',active:true,
+      access:{tasks:true,dashboard:false,admin:false},createdAt:NOW-20*24*H
+    }))
+  ],
+  tasks:[
+    {id:1,name:'Design landing page',type:'INSTALLATION',priority:'High',due:'2026-04-05',status:'In Progress',assignee:'HAITHAM',serial:'SN-2024-001',note:'',createdAt:NOW-5*24*H,completedAt:null,attachments:[]},
+    {id:2,name:'Write API documentation',type:'DELIVERY',priority:'Medium',due:'2026-04-10',status:'Not Started',assignee:'MOHAMMED',serial:'',note:'',createdAt:NOW-3*24*H,completedAt:null,attachments:[]},
+    {id:3,name:'Fix login bug',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-04',status:'In Progress',assignee:'RAYMART',serial:'SN-2024-003',note:'Critical issue',createdAt:NOW-2*24*H,completedAt:null,attachments:[]},
+    {id:4,name:'Q1 financial report',type:'PREVENTIVE MAINTENANCE',priority:'High',due:'2026-03-31',status:'Completed',assignee:'JAKIR',serial:'SN-2024-004',note:'',createdAt:NOW-10*24*H,completedAt:NOW-1*24*H,attachments:[]},
+    {id:5,name:'Setup CI/CD pipeline',type:'INSTALLATION',priority:'Medium',due:'2026-04-15',status:'Not Started',assignee:'RABI',serial:'',note:'',createdAt:NOW-1*24*H,completedAt:null,attachments:[]},
+    {id:6,name:'Client presentation',type:'DEMONSTRATION',priority:'Urgent',due:'2026-04-06',status:'In Progress',assignee:'SARAN',serial:'SN-2024-006',note:'',createdAt:NOW-4*24*H,completedAt:null,attachments:[]},
+    {id:7,name:'Database migration',type:'PREVENTIVE MAINTENANCE',priority:'High',due:'2026-04-08',status:'Not Started',assignee:'HAITHAM',serial:'SN-2024-007',note:'',createdAt:NOW-2*24*H,completedAt:null,attachments:[]},
+    {id:8,name:'Social media campaign',type:'DELIVERY',priority:'Low',due:'2026-04-20',status:'Completed',assignee:'MOHAMMED',serial:'',note:'',createdAt:NOW-8*24*H,completedAt:NOW-3*24*H,attachments:[]},
+    {id:9,name:'Hardware installation',type:'INSTALLATION',priority:'High',due:'2026-04-07',status:'Completed',assignee:'RAYMART',serial:'SN-2024-009',note:'',createdAt:NOW-6*24*H,completedAt:NOW-2*24*H,attachments:[]},
+    {id:10,name:'Emergency server fix',type:'EMERGENCY MAINTENANCE',priority:'Urgent',due:'2026-04-03',status:'Completed',assignee:'JAKIR',serial:'SN-2024-010',note:'',createdAt:NOW-12*H,completedAt:NOW-4*H,attachments:[]},
+  ],
+  nextTaskId:11,
+  nextUserId:8
+};
+
+// ══════════════════════════════════════════════
+//  SUPABASE LAYER
+// ══════════════════════════════════════════════
+let _sb=null; // supabase client
+
+function getSbConfig(){
+  return{url:SB_URL,key:SB_KEY};
+}
+
+function initSupabase(){
+  const cfg=getSbConfig();
+  if(!cfg.url||!cfg.key)return false;
+  try{
+    _sb=supabase.createClient(cfg.url,cfg.key);
+    return true;
+  }catch(e){return false;}
+}
+
+async function loadData(){
+  if(!_sb)return JSON.parse(JSON.stringify(defaultData));
+  try{
+    const{data,error}=await _sb.from('app_data').select('value').eq('key','main').single();
+    if(!error&&data&&data.value){
+      // Got real cloud data — cache it locally
+      const parsed=JSON.parse(data.value);
+      localStorage.setItem(SK,JSON.stringify(parsed));
+      return parsed;
+    }
+    // No cloud data yet — this is the very first run, seed from defaultData
+    const seed=JSON.parse(JSON.stringify(defaultData));
+    await _sb.from('app_data').upsert({key:'main',value:JSON.stringify(seed)},{onConflict:'key'});
+    localStorage.setItem(SK,JSON.stringify(seed));
+    return seed;
+  }catch(e){
+    console.warn('Supabase load failed — showing cached data, will retry on next save');
+    // Show last known good local cache — do NOT save this back to cloud
+    try{const r=localStorage.getItem(SK);if(r)return JSON.parse(r);}catch(e2){}
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+}
+
+async function saveData(){
+  // Save to cloud first (source of truth)
+  if(_sb){
+    try{
+      await _sb.from('app_data').upsert({key:'main',value:JSON.stringify(db)},{onConflict:'key'});
+      // Only update local cache after successful cloud save
+      localStorage.setItem(SK,JSON.stringify(db));
+    }catch(e){
+      console.warn('Supabase save failed:',e);
+      toast('⚠️ Sync failed — check your connection','error');
+    }
+  }else{
+    localStorage.setItem(SK,JSON.stringify(db));
+  }
+}
+
+function saveSession(user){
+  localStorage.setItem(SK_SESSION,JSON.stringify({userId:user.id,savedAt:Date.now()}));
+}
+function clearSession(){
+  localStorage.removeItem(SK_SESSION);
+}
+function getSavedSession(){
+  try{
+    const s=localStorage.getItem(SK_SESSION);
+    if(!s)return null;
+    const parsed=JSON.parse(s);
+    // Session valid for 7 days
+    if(Date.now()-parsed.savedAt>7*24*3600000){clearSession();return null;}
+    return parsed;
+  }catch(e){return null;}
+}
+
+
+
+let db=JSON.parse(JSON.stringify(defaultData)); // will be replaced after async load
+let currentUser=null;
+const today=new Date();today.setHours(0,0,0,0);
+
+// ── Boot sequence ──
+async function boot(){
+  initSupabase();
+  // Show a loading splash while we fetch from cloud
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="boot-splash" style="position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px;">'
+    +'<div style="font-size:40px;">⚙️</div>'
+    +'<div style="font-size:16px;font-weight:600;color:var(--text);">Task Tracker Pro</div>'
+    +'<div style="font-size:13px;color:var(--text3);">Loading…</div>'
+    +'</div>'
+  );
+  db=await loadData();
+  document.getElementById('boot-splash')?.remove();
+
+  // Try to restore session — stay logged in after refresh
+  const session=getSavedSession();
+  if(session){
+    const user=db.users.find(u=>u.id===session.userId&&u.active);
+    if(user){
+      currentUser=user;
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('app').style.display='block';
+      initApp();
+      return;
+    }
+  }
+  document.getElementById('login-screen').style.display='flex';
+}
+boot();
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function daysLeft(due){const d=new Date(due);d.setHours(0,0,0,0);return Math.round((d-today)/86400000);}
+function taskState(t){
+  if(t.status==='Completed')return'done';
+  const d=daysLeft(t.due);
+  if(d<0)return'overdue';if(d<=3)return'due-soon';return'normal';
+}
+function responseTime(t){
+  if(!t.completedAt||!t.createdAt)return null;
+  return(t.completedAt-t.createdAt)/3600000;
+}
+function fmtH(h){
+  if(h==null)return'—';
+  if(h<1)return Math.round(h*60)+'m';
+  if(h<24)return h.toFixed(1)+'h';
+  return(h/24).toFixed(1)+'d';
+}
+function rtCls(h){if(h==null)return'';if(h<4)return'good';if(h<48)return'warn';return'bad';}
+function fmtDate(ts){if(!ts)return'—';return new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function fmtDateTime(ts){if(!ts)return'—';return new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
+// ══════════════════════════════════════════════
+//  MOBILE NAV
+// ══════════════════════════════════════════════
+const PAGE_TITLES={tasks:'Tasks',dashboard:'Dashboard',finance:'💰 Finance',admin:'Admin Panel',settings:'Settings'};
+const PAGE_ICONS={tasks:'📋',dashboard:'📊',finance:'💰',admin:'🛡',settings:'⚙️'};
+
+function openMobDrawer(){
+  document.getElementById('mob-drawer-bg').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeMobDrawer(){
+  document.getElementById('mob-drawer-bg').classList.remove('open');
+  document.body.style.overflow='';
+}
+function buildMobNav(allowed){
+  // Bottom tab bar (max 5 items)
+  const inner=document.getElementById('mob-nav-inner');
+  if(inner) inner.innerHTML=allowed.map(n=>`
+    <button class="mob-nav-btn" id="mob-btn-${n.id}" onclick="switchPage('${n.id}');closeMobDrawer()">
+      <span class="mni">${PAGE_ICONS[n.id]||'📄'}</span>
+      <span>${n.label}</span>
+    </button>`).join('');
+
+  // Drawer nav (same items, full style)
+  const menu=document.getElementById('mob-nav-menu');
+  if(menu) menu.innerHTML=allowed.map(n=>`
+    <button class="nav-item" id="mob-nav-${n.id}" onclick="switchPage('${n.id}');closeMobDrawer()">
+      <span class="nav-icon">${PAGE_ICONS[n.id]||'📄'}</span>${n.label}
+    </button>`).join('');
+
+  // Mirror user info to drawer
+  const sba=document.getElementById('sb-avatar');
+  const mba=document.getElementById('mob-sb-avatar');
+  if(sba&&mba){mba.style.background=sba.style.background;mba.style.color=sba.style.color;mba.textContent=sba.textContent;}
+  const sbn=document.getElementById('sb-name');
+  const mbn=document.getElementById('mob-sb-name');
+  if(sbn&&mbn) mbn.textContent=sbn.textContent;
+  const sbr=document.getElementById('sb-role');
+  const mbr=document.getElementById('mob-sb-role');
+  if(sbr&&mbr) mbr.textContent=sbr.textContent;
+  const sbd=document.getElementById('sb-date');
+  const mbd=document.getElementById('mob-sb-date');
+  if(sbd&&mbd) mbd.textContent=sbd.textContent;
+}
+function setMobActiveNav(p){
+  document.querySelectorAll('.mob-nav-btn').forEach(el=>el.classList.remove('active'));
+  const btn=document.getElementById('mob-btn-'+p);
+  if(btn) btn.classList.add('active');
+  document.querySelectorAll('#mob-nav-menu .nav-item').forEach(el=>el.classList.remove('active'));
+  const mni=document.getElementById('mob-nav-'+p);
+  if(mni) mni.classList.add('active');
+  const title=document.getElementById('mob-page-title');
+  if(title) title.textContent=PAGE_TITLES[p]||p;
+}
+
+async function syncFromCloud(){
+  if(!_sb){toast('No cloud connection','error');return;}
+  try{
+    const{data,error}=await _sb.from('app_data').select('value').eq('key','main').single();
+    if(error||!data)throw new Error('No data');
+    db=JSON.parse(data.value);
+    localStorage.setItem(SK,JSON.stringify(db));
+    renderTasks();
+    toast('Synced from cloud ✓','success');
+  }catch(e){toast('Sync failed — check connection','error');}
+}
+
+function toast(msg,type=''){
+  const el=document.createElement('div');el.className='toast';
+  if(type==='success')el.style.borderColor='rgba(52,211,153,0.4)';
+  if(type==='error')el.style.borderColor='rgba(248,113,113,0.4)';
+  el.textContent=msg;
+  document.getElementById('toast-root').appendChild(el);
+  setTimeout(()=>el.remove(),2800);
+}
+function showCpPopup(task,rt){
+  const el=document.createElement('div');el.className='cp-popup';
+  el.innerHTML=`<button class="cp-close" onclick="this.parentElement.remove()">×</button>
+    <div class="cp-head">✓  Task Completed</div>
+    <div class="cp-name">${escH(task.name)}</div>
+    <div class="cp-meta">👤 ${escH(task.assignee||'—')}  ·  ⏱ ${fmtH(rt)}</div>`;
+  document.getElementById('popup-root').appendChild(el);
+  setTimeout(()=>{if(el.parentNode)el.remove();},7000);
+}
+
+// ══════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════
+function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  const user=db.users.find(x=>x.username===u&&x.password===p&&x.active);
+  if(!user){document.getElementById('login-error').style.display='flex';return;}
+  document.getElementById('login-error').style.display='none';
+  currentUser=user;
+  saveSession(user); // persist session across refreshes
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  initApp();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('login-screen').style.display!=='none')doLogin();
+});
+function doLogout(){
+  currentUser=null;
+  clearSession();
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+}
+
+// ══════════════════════════════════════════════
+//  APP INIT & NAVIGATION
+// ══════════════════════════════════════════════
+function initApp(){
+  const ac=avatarBg(currentUser.name);
+  const init=currentUser.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('sb-avatar').style.background=ac.bg;
+  document.getElementById('sb-avatar').style.color=ac.fg;
+  document.getElementById('sb-avatar').textContent=init;
+  document.getElementById('sb-name').textContent=currentUser.name;
+  document.getElementById('sb-role').textContent=currentUser.role==='admin'?'Administrator':'Employee';
+  document.getElementById('sb-date').textContent=today.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+
+  // Build nav based on access
+  const nav=[
+    {id:'tasks',icon:'📋',label:'Tasks',access:'tasks'},
+    {id:'dashboard',icon:'📊',label:'Dashboard',access:'dashboard'},
+  ];
+  if(currentUser.role==='admin')nav.push({id:'admin',icon:'🛡',label:'Admin Panel',access:'admin'});
+  if(currentUser.role==='admin')nav.push({id:'finance',icon:'💰',label:'Finance',access:null});
+  nav.push({id:'settings',icon:'⚙️',label:'Settings',access:null});
+
+  const allowed=nav.filter(n=>!n.access||currentUser.access[n.access]||currentUser.role==='admin');
+  document.getElementById('nav-menu').innerHTML=allowed.map(n=>
+    `<button class="nav-item" id="nav-${n.id}" onclick="switchPage('${n.id}')"><span class="nav-icon">${n.icon}</span>${n.label}</button>`
+  ).join('');
+
+  buildMobNav(allowed);
+  renderNotifBanner();
+  switchPage(allowed[0]?.id||'tasks');
+}
+function switchPage(p){
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  const navEl=document.getElementById('nav-'+p);
+  if(navEl)navEl.classList.add('active');
+  const pageEl=document.getElementById('page-'+p);
+  if(pageEl)pageEl.classList.add('active');
+  setMobActiveNav(p);
+  if(p==='tasks')renderTasks();
+  if(p==='dashboard')renderDashboard();
+  if(p==='admin')renderAdmin();
+  if(p==='settings')renderSettings();
+  if(p==='finance')renderFinance();
+}
+
+// ══════════════════════════════════════════════
+//  NOTIFICATIONS
+// ══════════════════════════════════════════════
+function renderNotifBanner(){
+  const wrap=document.getElementById('notif-wrap');
+  if(!('Notification' in window)||Notification.permission!=='default'){wrap.innerHTML='';return;}
+  wrap.innerHTML=`<div class="notif-banner">🔔 Enable notifications to get alerts when tasks are completed <button class="btn-perm" onclick="reqNotif()">Enable</button></div>`;
+}
+function reqNotif(){
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){toast('Notifications enabled ✓','success');renderNotifBanner();}
+    else renderNotifBanner();
+  });
+}
+function fireNotification(task,rt){
+  showCpPopup(task,rt);
+  if('Notification'in window&&Notification.permission==='granted'){
+    new Notification('Task Completed',{body:`${task.name}\nAssigned: ${task.assignee||'—'}  ·  Response: ${fmtH(rt)}`});
+  }
+  // Email notification to the assigned employee
+  if(task.assignee){
+    const assignedUser=db.users.find(u=>u.name===task.assignee);
+    if(assignedUser)dispatchEmailNotif(assignedUser,task);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  TASKS PAGE
+// ══════════════════════════════════════════════
+function renderTasks(){
+  const isAdmin=currentUser.role==='admin';
+  // Subtitle
+  document.getElementById('tasks-subtitle').textContent=isAdmin?'All team tasks':'Your assigned tasks';
+
+  // Action buttons
+  const actEl=document.getElementById('task-actions');
+  actEl.innerHTML=`
+    <button class="btn btn-ghost btn-sm" onclick="syncFromCloud()" title="Pull latest from cloud" style="gap:5px;">🔄 Sync</button>
+    <button class="btn btn-primary" onclick="openNewTask()">＋ New task</button>`;
+
+  // Toolbar — employees only see their own, admin sees filters
+  const tbEl=document.getElementById('task-toolbar');
+  if(isAdmin){
+    tbEl.innerHTML=`
+      <input type="text" id="search" placeholder="Search tasks…" oninput="renderTaskList()" style="flex:1;min-width:140px;"/>
+      <select id="f-status" onchange="renderTaskList()"><option value="">All statuses</option>${STATUSES.map(s=>`<option>${s}</option>`).join('')}</select>
+      <select id="f-prio" onchange="renderTaskList()"><option value="">All priorities</option>${PRIORITIES.map(p=>`<option>${p}</option>`).join('')}</select>
+      <select id="f-assignee" onchange="renderTaskList()"><option value="">All employees</option>${EMPLOYEES_LIST.map(e=>`<option>${e}</option>`).join('')}</select>
+      <select id="f-type" onchange="renderTaskList()"><option value="">All types</option>${TASK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>`;
+  } else {
+    tbEl.innerHTML=`
+      <input type="text" id="search" placeholder="Search your tasks…" oninput="renderTaskList()" style="flex:1;min-width:140px;"/>
+      <select id="f-status" onchange="renderTaskList()"><option value="">All statuses</option>${STATUSES.map(s=>`<option>${s}</option>`).join('')}</select>
+      <select id="f-prio" onchange="renderTaskList()"><option value="">All priorities</option>${PRIORITIES.map(p=>`<option>${p}</option>`).join('')}</select>`;
+  }
+  renderTaskList();
+}
+
+function getVisibleTasks(){
+  const isAdmin=currentUser.role==='admin';
+  let list=isAdmin?db.tasks:db.tasks.filter(t=>t.assignee===currentUser.name);
+
+  const search=(document.getElementById('search')?.value||'').toLowerCase();
+  const fs=document.getElementById('f-status')?.value||'';
+  const fp=document.getElementById('f-prio')?.value||'';
+  const fa=document.getElementById('f-assignee')?.value||'';
+  const ft=document.getElementById('f-type')?.value||'';
+
+  return list.filter(t=>{
+    if(search){
+      const fields=[
+        t.name,
+        t.serial,
+        t.assignee,
+        t.type,
+        t.priority,
+        t.status,
+        t.due,
+        t.note,
+        t.repairNum,
+        t.serviceReport?.name,
+        t.repairReport?.name,
+        t.invoice?.name,
+        t.invoice?.num,
+        t.quotationAssignee,
+        t.repairStatus,
+        t.quotation?.vendor,
+        t.quotation?.notes,
+        t.quotation?.price,
+        t.quotation?.warranty,
+        t.quotation?.leadTime,
+      ].map(v=>(v||'').toString().toLowerCase());
+      if(!fields.some(f=>f.includes(search)))return false;
+    }
+    return(!fs||t.status===fs)&&(!fp||t.priority===fp)&&(!fa||t.assignee===fa)&&(!ft||t.type===ft);
+  });
+}
+
+function renderTaskList(){
+  const filtered=getVisibleTasks();
+  const allVisible=db.tasks.filter(t=>currentUser.role==='admin'||t.assignee===currentUser.name);
+
+  // Stats
+  let total=allVisible.length,done=0,soon=0,over=0;
+  allVisible.forEach(t=>{
+    if(t.status==='Completed'){done++;return;}
+    const d=daysLeft(t.due);
+    if(d<0)over++;else if(d<=3)soon++;
+  });
+  document.getElementById('task-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value c-green">${done}</div></div>
+    <div class="stat-card"><div class="stat-label">Due soon</div><div class="stat-value c-yellow">${soon}</div></div>
+    <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value c-red">${over}</div></div>`;
+
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('task-count').textContent=total+' task'+(total!==1?'s':'')+' total';
+
+  const alertsEl=document.getElementById('alerts');
+  let ah='';
+  if(over>0)ah+=`<div class="alert danger">⚠ ${over} task${over>1?'s are':' is'} overdue</div>`;
+  if(soon>0)ah+=`<div class="alert warning">● ${soon} task${soon>1?'s':''} due within 3 days</div>`;
+  alertsEl.innerHTML=ah;
+
+  const list=document.getElementById('task-list');
+  if(!filtered.length){list.innerHTML='<div class="empty">No tasks found</div>';return;}
+
+  const sorted=[...filtered].sort((a,b)=>{
+    const o={Urgent:0,High:1,Medium:2,Low:3};
+    if(a.status==='Completed'&&b.status!=='Completed')return 1;
+    if(b.status==='Completed'&&a.status!=='Completed')return -1;
+    return(o[a.priority]||9)-(o[b.priority]||9);
+  });
+
+  const isAdmin=currentUser.role==='admin';
+  list.innerHTML=sorted.map(t=>{
+    const state=taskState(t);
+    const d=daysLeft(t.due);
+    const dueStr=new Date(t.due).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    let dueLabel=dueStr,dueCls='';
+    if(state==='overdue'){dueLabel=Math.abs(d)+'d ago';dueCls='danger';}
+    else if(state==='due-soon'){dueLabel=d===0?'Today!':d+'d left';dueCls='warn';}
+    const checked=t.status==='Completed';
+    const rt=responseTime(t);
+    const attCount=t.attachments?t.attachments.length:0;
+    return `<div class="task-row ${state}" onclick="openTaskPanel(${t.id})">
+      <div class="task-check ${checked?'checked':''}" onclick="event.stopPropagation();toggleTask(${t.id})" title="Mark complete"></div>
+      <div style="min-width:0;">
+        <div class="task-name ${checked?'strike':''}">${escH(t.name)}</div>
+        <div style="display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;">
+          ${t.type?`<span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;">${escH(t.type)}</span>`:''}
+          ${t.serial?`<span style="font-size:10px;color:var(--accent);font-family:'DM Mono',monospace;">📟 ${escH(t.serial)}</span>`:''}
+          ${attCount>0?`<span style="font-size:10px;color:var(--text3);">📎 ${attCount}</span>`:''}
+          ${checked&&rt!=null?`<span style="font-size:10px;color:var(--green);font-family:'DM Mono',monospace;">⏱ ${fmtH(rt)}</span>`:''}
+        </div>
+      </div>
+      <span class="badge ${t.priority.toLowerCase()}">${t.priority}</span>
+      <span class="due-label ${dueCls}">${dueLabel}</span>
+      ${avatarEl(t.assignee||'',26)}
+      <select class="status-sel" onclick="event.stopPropagation()" onchange="event.stopPropagation();setTaskStatus(${t.id},this.value)">
+        ${STATUSES.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}
+      </select>
+      ${isAdmin?`<button class="del-btn" onclick="event.stopPropagation();delTask(${t.id})" title="Delete">×</button>`:`<div></div>`}
+    </div>`;
+  }).join('');
+}
+
+function toggleTask(id){
+  const t=db.tasks.find(x=>x.id===id);if(!t)return;
+  const completing=t.status!=='Completed';
+  t.status=completing?'Completed':'In Progress';
+  if(completing){t.completedAt=Date.now();fireNotification(t,responseTime(t));}
+  else t.completedAt=null;
+  saveData();renderTaskList();
+}
+function setTaskStatus(id,val){
+  const t=db.tasks.find(x=>x.id===id);if(!t)return;
+  const completing=val==='Completed'&&t.status!=='Completed';
+  t.status=val;
+  if(completing){t.completedAt=Date.now();fireNotification(t,responseTime(t));}
+  else if(val!=='Completed')t.completedAt=null;
+  saveData();renderTaskList();
+}
+function delTask(id){
+  if(!confirm('Delete this task?'))return;
+  db.tasks=db.tasks.filter(x=>x.id!==id);
+  saveData();renderTaskList();toast('Task deleted');
+}
+
+// ══════════════════════════════════════════════
+//  TASK PANEL (detail + attachments)
+// ══════════════════════════════════════════════
+function openTaskPanel(id){
+  const t=db.tasks.find(x=>x.id===id);if(!t)return;
+  const isAdmin=currentUser.role==='admin';
+  const canEdit=isAdmin||t.assignee===currentUser.name;
+  const rt=responseTime(t);
+  const state=taskState(t);
+  const isRepair=t.type==='REPAIR REQUEST';
+
+  // Build repair section HTML
+  let repairHTML='';
+  if(isRepair){
+    const hasQuotation=!!(t.quotation);
+    const rs=t.repairStatus||REPAIR_STATUSES[0];
+    const stageOrder=['Pending Report','Quotation Requested','Quotation Uploaded','Quotation Approved','In Repair','Repair Completed','Invoiced','Submitted to Central Workshop'];
+    const currentStageIdx=stageOrder.indexOf(rs);
+    const repairStages=[
+      {label:'Report submitted',done:true},
+      {label:'Quotation requested from admin',done:currentStageIdx>=1},
+      {label:'Quotation uploaded by admin',done:currentStageIdx>=2},
+      {label:'Quotation approved',done:currentStageIdx>=3},
+      {label:'In repair',done:currentStageIdx>=4},
+      {label:'Repair completed',done:currentStageIdx>=5},
+      {label:'Invoiced',done:currentStageIdx>=6},
+      {label:'Submitted to Central Workshop',done:currentStageIdx>=7},
+    ];
+
+    const hasInvoice=!!(t.invoice);
+
+    repairHTML=`
+    <div class="panel-section">
+      <div class="panel-section-title">🔧 Repair Request Details</div>
+      <div class="meta-grid" style="margin-bottom:10px;">
+        <div class="meta-item"><div class="meta-item-label">Repair Request #</div><div class="meta-item-val" style="color:var(--orange);">${escH(t.repairNum||'—')}</div></div>
+        <div class="meta-item"><div class="meta-item-label">Repair status</div><div class="meta-item-val" style="color:var(--accent);">${escH(rs)}</div></div>
+        <div class="meta-item"><div class="meta-item-label">Quotation assigned to</div><div class="meta-item-val">${t.quotationAssignee?`<span style="color:var(--purple);">${escH(t.quotationAssignee)}</span>`:'<span style="color:var(--text3);">None</span>'}</div></div>
+        <div class="meta-item"><div class="meta-item-label">Serial #</div><div class="meta-item-val" style="color:var(--accent);">${escH(t.serial||'—')}</div></div>
+      </div>
+
+      <!-- Uploaded documents row -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        ${t.repairReport?`<div style="flex:1;min-width:140px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Repair Report</div>
+          <div class="attachment-item">
+            <div class="attachment-thumb">${t.repairReport.type&&t.repairReport.type.startsWith('image/')?`<img src="${t.repairReport.data}" alt="report">`:'📋'}</div>
+            <span class="attachment-name">${escH(t.repairReport.name)}</span>
+            <span class="attachment-size">${(t.repairReport.size/1024).toFixed(0)}KB</span>
+          </div></div>`:''}
+        ${t.serviceReport?`<div style="flex:1;min-width:140px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Service Report</div>
+          <div class="attachment-item">
+            <div class="attachment-thumb">${t.serviceReport.type&&t.serviceReport.type.startsWith('image/')?`<img src="${t.serviceReport.data}" alt="service">`:'📄'}</div>
+            <span class="attachment-name">${escH(t.serviceReport.name)}</span>
+            <span class="attachment-size">${(t.serviceReport.size/1024).toFixed(0)}KB</span>
+          </div></div>`:''}
+        ${hasInvoice?`<div style="flex:1;min-width:140px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;">Invoice</div>
+          <div class="attachment-item">
+            <div class="attachment-thumb">${t.invoice.type&&t.invoice.type.startsWith('image/')?`<img src="${t.invoice.data}" alt="invoice">`:'🧾'}</div>
+            <span class="attachment-name">${escH(t.invoice.name)}</span>
+            <span class="attachment-size">${(t.invoice.size/1024).toFixed(0)}KB</span>
+          </div></div>`:''}
+      </div>
+
+      <!-- Progress stages -->
+      <div style="margin-bottom:12px;">
+        ${repairStages.map((s,i)=>{
+          const isActive=i===currentStageIdx;
+          const isDone=s.done&&!isActive;
+          return `<div class="repair-stage ${isActive?'active-stage':isDone?'done-stage':''}">
+            <span class="repair-stage-icon">${isDone?'✅':isActive?'🔵':'⏳'}</span>
+            <span style="font-size:12px;color:${isActive?'var(--accent)':isDone?'var(--green)':'var(--text3)'};">${s.label}</span>
+            ${isActive?'<span style="font-size:10px;background:var(--accent);color:#fff;border-radius:99px;padding:1px 7px;margin-left:auto;">Current</span>':''}
+          </div>`;
+        }).join('')}
+      </div>
+
+      <!-- Quotation section -->
+      ${hasQuotation?`
+      <div class="quotation-box">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Quotation Details</div>
+            <div class="price-big">${escH(t.quotation.currency||'KWD')} ${parseFloat(t.quotation.price||0).toLocaleString('en',{minimumFractionDigits:3})}</div>
+          </div>
+          ${t.quotation.file?`<div class="attachment-thumb" style="width:36px;height:36px;">${t.quotation.file.type&&t.quotation.file.type.startsWith('image/')?`<img src="${t.quotation.file.data}" alt="quotation">`:'📄'}</div>`:''}
+        </div>
+        ${t.quotation.vendor?`<div style="font-size:12px;color:var(--text2);margin-bottom:4px;">🏢 Vendor: <strong>${escH(t.quotation.vendor)}</strong></div>`:''}
+        ${t.quotation.warranty?`<div style="font-size:12px;color:var(--text2);margin-bottom:4px;">🛡 Warranty: ${escH(t.quotation.warranty)}</div>`:''}
+        ${t.quotation.leadTime?`<div style="font-size:12px;color:var(--text2);margin-bottom:4px;">⏱ Lead time: ${escH(t.quotation.leadTime)}</div>`:''}
+        ${t.submittedValue?`<div style="font-size:12px;margin-bottom:4px;padding:6px 10px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:6px;">💰 <strong style="color:var(--green);">Central Workshop Submitted Value:</strong> <span style="font-family:'DM Mono',monospace;font-weight:700;color:var(--green);">KWD ${parseFloat(t.submittedValue).toLocaleString('en-GB',{minimumFractionDigits:3})}</span></div>`:''}
+        ${t.quotation.notes?`<div style="font-size:12px;color:var(--text2);margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">${escH(t.quotation.notes)}</div>`:''}
+        ${(canEdit&&rs==='Quotation Uploaded')?`
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn btn-primary btn-sm" onclick="approveQuotation(${id})">✓ Approve Quotation</button>
+          <button class="btn btn-danger btn-sm" onclick="rejectQuotation(${id})">✗ Reject</button>
+        </div>`:''}
+      </div>`:''}
+
+      <!-- Admin: upload quotation -->
+      ${isAdmin&&!hasQuotation?`
+      <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px;margin-top:8px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:10px;">📤 Upload Quotation</div>
+        <div class="field"><label>Price *</label><div style="display:flex;gap:8px;">
+          <select id="q-currency" style="width:90px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:13px;padding:8px;outline:none;"><option>KWD</option><option>USD</option><option>EUR</option></select>
+          <input type="number" id="q-price" placeholder="0.000" step="0.001" style="flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:9px 12px;outline:none;"/>
+        </div></div>
+        <div class="field-row">
+          <div class="field"><label>Vendor / Supplier</label><input type="text" id="q-vendor" placeholder="Company name"/></div>
+          <div class="field"><label>Warranty</label><input type="text" id="q-warranty" placeholder="e.g. 1 year"/></div>
+        </div>
+        <div class="field"><label>Lead time</label><input type="text" id="q-lead" placeholder="e.g. 2 weeks"/></div>
+        <div class="field"><label>Notes / Scope of work</label><textarea id="q-notes" rows="2" placeholder="Additional details…" style="width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px;outline:none;resize:vertical;"></textarea></div>
+        <div class="field"><label>Quotation Document</label>
+          <div class="upload-zone" style="padding:1rem;" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+            <input type="file" id="q-file" accept="image/*,.pdf,.doc,.docx" onchange="handleQuotationFile(event)"/>
+            <div style="font-size:18px;">📄</div><p style="font-size:12px;" id="q-file-label">Click or drop quotation document</p>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="submitQuotation(${id})">Submit Quotation</button>
+      </div>`:''}
+
+      <!-- Invoice upload — shown after Repair Completed -->
+      ${(canEdit&&(rs==='Repair Completed'||rs==='Invoiced'||rs==='Submitted to Central Workshop'))&&!hasInvoice?`
+      <div style="background:var(--surface2);border:1px solid rgba(52,211,153,0.25);border-radius:var(--radius);padding:14px;margin-top:10px;">
+        <div style="font-size:12px;font-weight:600;color:var(--green);margin-bottom:10px;">🧾 Upload Invoice</div>
+        <div class="upload-zone" style="padding:1rem;" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+          <input type="file" id="inv-file" accept="image/*,.pdf,.doc,.docx" onchange="handleInvoiceFile(event)"/>
+          <div style="font-size:20px;margin-bottom:4px;">🧾</div>
+          <p style="font-size:12px;" id="inv-file-label">Click or drop invoice document</p>
+        </div>
+        <div class="field" style="margin-top:10px;margin-bottom:0;"><label>Invoice # (optional)</label><input type="text" id="inv-num" placeholder="INV-2024-001"/></div>
+        <button class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="submitInvoice(${id})">Upload Invoice</button>
+      </div>`:''}
+
+      <!-- Admin: update repair status -->
+      ${isAdmin?`
+      <div style="margin-top:10px;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="repair-status-sel" style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:12px;padding:7px 10px;outline:none;flex:1;"
+            onchange="toggleSubmittedValueField(this.value)">
+            ${REPAIR_STATUSES.map(s=>`<option ${rs===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="setRepairStatus(${id})">Update status</button>
+        </div>
+        <div id="submitted-value-wrap" style="display:${rs==='Submitted to Central Workshop'?'block':'none'};margin-top:10px;background:rgba(52,211,153,0.07);border:1px solid rgba(52,211,153,0.3);border-radius:var(--radius);padding:12px;">
+          <div style="font-size:11px;font-weight:600;color:var(--green);margin-bottom:6px;">💰 Repair Value Submitted to Central Workshop (KWD)</div>
+          <input type="number" id="repair-submitted-value" placeholder="0.000" step="0.001"
+            value="${t.submittedValue||''}"
+            style="width:100%;background:var(--surface);border:1px solid rgba(52,211,153,0.4);border-radius:var(--radius);color:var(--green);font-family:'DM Mono',monospace;font-size:14px;font-weight:700;padding:9px 12px;outline:none;"
+            oninput="this.style.borderColor=this.value?'rgba(52,211,153,0.7)':'rgba(52,211,153,0.4)'"/>
+          <div style="font-size:11px;color:var(--text3);margin-top:5px;">This value will be auto-summed in Finance Dashboard → Actual value field</div>
+        </div>
+      </div>`:''}
+    </div>`;
+  }
+
+  document.getElementById('panel-root').innerHTML=`
+  <div class="panel-bg" id="panel-bg" onclick="if(event.target===this)closePanel()">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">${escH(t.name)}</div>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+            <span class="badge ${t.priority.toLowerCase()}">${t.priority}</span>
+            <span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${state==='overdue'?'var(--red-s)':state==='due-soon'?'var(--yellow-s)':state==='done'?'var(--green-s)':'var(--surface2)'};color:${state==='overdue'?'var(--red)':state==='due-soon'?'var(--yellow)':state==='done'?'var(--green)':'var(--text2)'};font-family:'DM Mono',monospace;">${t.status}</span>
+            ${isRepair?`<span style="font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(251,146,60,0.15);color:var(--orange);font-family:'DM Mono',monospace;">🔧 REPAIR</span>`:''}
+          </div>
+        </div>
+        <button class="panel-close" onclick="closePanel()">×</button>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-section-title">Task Details</div>
+        <div class="meta-grid">
+          <div class="meta-item"><div class="meta-item-label">Assigned to</div><div class="meta-item-val" style="display:flex;align-items:center;gap:6px;">${avatarEl(t.assignee||'',20)}<span>${escH(t.assignee||'—')}</span></div></div>
+          <div class="meta-item"><div class="meta-item-label">Task type</div><div class="meta-item-val">${escH(t.type||'—')}</div></div>
+          <div class="meta-item"><div class="meta-item-label">Due date</div><div class="meta-item-val">${escH(new Date(t.due).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</div></div>
+          <div class="meta-item"><div class="meta-item-label">Machine serial #</div><div class="meta-item-val" style="color:${t.serial?'var(--accent)':'var(--text3)'};">${escH(t.serial||'Not specified')}</div></div>
+          <div class="meta-item"><div class="meta-item-label">Created</div><div class="meta-item-val">${fmtDate(t.createdAt)}</div></div>
+          <div class="meta-item"><div class="meta-item-label">Response time</div><div class="meta-item-val" style="color:${rt!=null?'var(--green)':'var(--text3)'};">${fmtH(rt)}</div></div>
+        </div>
+        ${t.note?`<div style="margin-top:10px;background:var(--surface2);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text2);">${escH(t.note)}</div>`:''}
+      </div>
+
+      ${repairHTML}
+
+      ${canEdit?`
+      <div class="panel-section">
+        <div class="panel-section-title">Attachments <span style="font-size:10px;color:var(--text3);font-weight:400;">(photos, documents)</span></div>
+        <div class="upload-zone" id="upload-zone-${id}" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event,${id})">
+          <input type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFiles(event,${id})"/>
+          <div class="upload-zone-icon">📎</div>
+          <p>Drop files here or click to upload</p>
+          <span>Images, PDF, Word, Excel · Max 5MB each</span>
+        </div>
+        <div class="attachment-list" id="att-list-${id}">${renderAttachments(t)}</div>
+      </div>`:''}
+
+      ${(isAdmin||t.assignee===currentUser.name)?`
+      <div class="panel-section">
+        <div class="panel-section-title">Actions</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="openEditTask(${id});closePanel()">✏️ Edit task</button>
+          <button class="btn btn-danger btn-sm" onclick="delTask(${id});closePanel()">🗑 Delete</button>
+        </div>
+      </div>`:''}
+    </div>
+  </div>`;
+  window._pendingQuotationFile=null;
+}
+
+let _pendingQuotationFile=null;
+let _pendingInvoiceFile=null;
+function handleQuotationFile(event){
+  const file=event.target.files[0];if(!file)return;
+  if(file.size>5*1024*1024){toast('File too large (max 5MB)','error');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    _pendingQuotationFile={name:file.name,size:file.size,type:file.type,data:e.target.result};
+    const lbl=document.getElementById('q-file-label');
+    if(lbl)lbl.innerHTML=`<span style="color:var(--green)">✓ ${escH(file.name)}</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+function handleInvoiceFile(event){
+  const file=event.target.files[0];if(!file)return;
+  if(file.size>5*1024*1024){toast('File too large (max 5MB)','error');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    _pendingInvoiceFile={name:file.name,size:file.size,type:file.type,data:e.target.result,addedAt:Date.now()};
+    const lbl=document.getElementById('inv-file-label');
+    if(lbl)lbl.innerHTML=`<span style="color:var(--green)">✓ ${escH(file.name)}</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+function submitInvoice(taskId){
+  if(!_pendingInvoiceFile){toast('Please select an invoice file first','error');return;}
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  t.invoice=_pendingInvoiceFile;
+  t.invoice.num=document.getElementById('inv-num')?.value.trim()||'';
+  t.repairStatus='Invoiced';
+  _pendingInvoiceFile=null;
+  saveData();openTaskPanel(taskId);renderTaskList();toast('Invoice uploaded ✓','success');
+}
+function submitQuotation(taskId){
+  const price=document.getElementById('q-price')?.value;
+  if(!price||isNaN(parseFloat(price))){toast('Please enter a valid price','error');return;}
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  t.quotation={
+    price:parseFloat(price).toFixed(3),
+    currency:document.getElementById('q-currency')?.value||'KWD',
+    vendor:document.getElementById('q-vendor')?.value.trim()||'',
+    warranty:document.getElementById('q-warranty')?.value.trim()||'',
+    leadTime:document.getElementById('q-lead')?.value.trim()||'',
+    notes:document.getElementById('q-notes')?.value.trim()||'',
+    file:_pendingQuotationFile||null,
+    uploadedAt:Date.now(),uploadedBy:currentUser.name
+  };
+  t.repairStatus='Quotation Uploaded';
+  _pendingQuotationFile=null;
+  saveData();closePanel();renderTaskList();toast('Quotation submitted ✓','success');
+}
+function approveQuotation(taskId){
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  t.repairStatus='Quotation Approved';
+  saveData();openTaskPanel(taskId);toast('Quotation approved ✓','success');
+}
+function rejectQuotation(taskId){
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  t.quotation=null;t.repairStatus='Quotation Requested';
+  saveData();openTaskPanel(taskId);toast('Quotation rejected — admin will re-upload','error');
+}
+function toggleSubmittedValueField(val){
+  const wrap=document.getElementById('submitted-value-wrap');
+  if(wrap)wrap.style.display=val==='Submitted to Central Workshop'?'block':'none';
+}
+
+function setRepairStatus(taskId){
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  const sel=document.getElementById('repair-status-sel');if(!sel)return;
+  t.repairStatus=sel.value;
+  if(sel.value==='Repair Completed'||sel.value==='Invoiced'||sel.value==='Submitted to Central Workshop'){
+    t.status='Completed';
+    if(!t.completedAt)t.completedAt=Date.now();
+  }
+  // Capture submitted value when setting to Submitted to Central Workshop
+  if(sel.value==='Submitted to Central Workshop'){
+    const sv=document.getElementById('repair-submitted-value')?.value;
+    if(sv&&!isNaN(parseFloat(sv))){
+      t.submittedValue=parseFloat(sv).toFixed(3);
+    }
+  }
+  saveData();openTaskPanel(taskId);toast('Repair status updated ✓','success');
+  renderTaskList();
+}
+function renderAttachments(t){
+  if(!t.attachments||!t.attachments.length)return'<div style="font-size:12px;color:var(--text3);padding:6px 0;">No attachments yet</div>';
+  return t.attachments.map((a,i)=>`
+    <div class="attachment-item">
+      <div class="attachment-thumb">${a.type.startsWith('image/')?`<img src="${a.data}" alt="${escH(a.name)}">`:'📄'}</div>
+      <span class="attachment-name" title="${escH(a.name)}">${escH(a.name)}</span>
+      <span class="attachment-size">${(a.size/1024).toFixed(0)}KB</span>
+      <button class="attachment-del" onclick="removeAttachment(${t.id},${i})">×</button>
+    </div>`).join('');
+}
+function handleFiles(event,taskId){
+  const files=Array.from(event.target.files);
+  processFiles(files,taskId);
+}
+function handleDrop(event,taskId){
+  event.preventDefault();
+  document.getElementById('upload-zone-'+taskId)?.classList.remove('dragover');
+  processFiles(Array.from(event.dataTransfer.files),taskId);
+}
+function processFiles(files,taskId){
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  if(!t.attachments)t.attachments=[];
+  let count=0;
+  files.forEach(file=>{
+    if(file.size>5*1024*1024){toast(`${file.name} too large (max 5MB)`,'error');return;}
+    const reader=new FileReader();
+    reader.onload=e=>{
+      t.attachments.push({name:file.name,size:file.size,type:file.type,data:e.target.result,addedAt:Date.now()});
+      count++;
+      if(count===files.length){
+        saveData();
+        const attList=document.getElementById('att-list-'+taskId);
+        if(attList)attList.innerHTML=renderAttachments(t);
+        toast(`${count} file${count>1?'s':''} uploaded ✓`,'success');
+        renderTaskList();
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function removeAttachment(taskId,idx){
+  const t=db.tasks.find(x=>x.id===taskId);if(!t)return;
+  t.attachments.splice(idx,1);
+  saveData();
+  const attList=document.getElementById('att-list-'+taskId);
+  if(attList)attList.innerHTML=renderAttachments(t);
+  renderTaskList();
+}
+function closePanel(){document.getElementById('panel-root').innerHTML='';}
+
+// ══════════════════════════════════════════════
+//  NEW / EDIT TASK MODAL
+// ══════════════════════════════════════════════
+function openNewTask(){
+  openTaskModal(null);
+}
+function openEditTask(id){
+  const t=db.tasks.find(x=>x.id===id);
+  openTaskModal(t);
+}
+function openTaskModal(t){
+  const isEdit=!!t;
+  const isRepair=isEdit&&t.type==='REPAIR REQUEST';
+
+  // Compute auto due date (+3 days from today) for new repair
+  const autoDue=(()=>{const d=new Date();d.setDate(d.getDate()+3);return d.toISOString().slice(0,10);})();
+
+  document.getElementById('modal-root').innerHTML=`
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" style="max-width:560px;" onclick="event.stopPropagation()">
+      <h3>${isEdit?'Edit task':'New task'}</h3>
+      <div class="field"><label>Task name *</label><input type="text" id="m-name" value="${isEdit?escH(t.name):''}" placeholder="What needs to be done?" ${isEdit?'':'autofocus'}/></div>
+      <div class="field-row">
+        <div class="field"><label>Task type</label><select id="m-type" onchange="onTaskTypeChange(this.value)"><option value="">— Select —</option>${TASK_TYPES.map(tp=>`<option ${isEdit&&t.type===tp?'selected':''}>${tp}</option>`).join('')}</select></div>
+        <div class="field"><label>Machine serial #</label><input type="text" id="m-serial" value="${isEdit?escH(t.serial||''):''}" placeholder="e.g. SN-2024-001"/></div>
+      </div>
+
+      <!-- REPAIR REQUEST extra fields -->
+      <div id="repair-fields" style="display:${isRepair?'block':'none'};">
+        <div class="repair-banner">🔧 Repair Request — additional information required below</div>
+        <div class="field"><label>Repair Request # *</label><input type="text" id="m-repair-num" value="${isEdit?escH(t.repairNum||''):''}" placeholder="RR-2024-001"/></div>
+
+        <!-- Service Report — file upload -->
+        <div class="field"><label>Service Report <span style="color:var(--text3);font-size:11px;">(file upload)</span></label>
+          <div class="upload-zone" style="padding:0.9rem;" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleServiceReportDrop(event)">
+            <input type="file" id="m-service-report-file" accept="image/*,.pdf,.doc,.docx" onchange="handleServiceReportFile(event)"/>
+            <div style="font-size:18px;margin-bottom:4px;">📄</div>
+            <p style="font-size:12px;" id="service-report-label">${isEdit&&t.serviceReport?`<span style="color:var(--green);">✓ ${escH(t.serviceReport.name)}</span>`:'Click or drop service report'}</p>
+          </div>
+        </div>
+
+        <div class="field"><label>Assign to Admin for Quotation</label>
+          <select id="m-quotation-assignee">
+            <option value="">— No quotation needed —</option>
+            ${db.users.filter(u=>u.role==='admin').map(u=>`<option value="${escH(u.name)}" ${isEdit&&t.quotationAssignee===u.name?'selected':''}>${escH(u.name)}</option>`).join('')}
+          </select>
+        </div>
+
+        <!-- Repair Request Report upload -->
+        <div class="field"><label>Repair Request Report <span style="color:var(--orange);">*</span></label>
+          <div class="upload-zone" style="padding:1rem;" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleRepairReportDrop(event)">
+            <input type="file" id="m-repair-report-file" accept="image/*,.pdf,.doc,.docx" onchange="handleRepairReportFile(event)"/>
+            <div class="upload-zone-icon" style="font-size:20px;">📋</div>
+            <p style="font-size:12px;" id="repair-report-label">${isEdit&&t.repairReport?`<span style="color:var(--green);">✓ ${escH(t.repairReport.name)}</span>`:'Click or drop repair request report'}</p>
+          </div>
+        </div>
+
+        ${isEdit?`<div class="field"><label>Repair Status</label>
+          <select id="m-repair-status">${REPAIR_STATUSES.map(s=>`<option ${t.repairStatus===s?'selected':''}>${s}</option>`).join('')}</select>
+        </div>`:''}
+      </div>
+
+      <!-- "Assigned to" hidden for repair requests -->
+      <div id="assignee-field" style="display:${isRepair?'none':'block'};">
+        <div class="field"><label>Assigned to</label>${currentUser.role==='admin'
+          ? `<select id="m-assignee"><option value="">— Unassigned —</option>${EMPLOYEES_LIST.map(e=>`<option ${isEdit&&t.assignee===e?'selected':''}>${e}</option>`).join('')}</select>`
+          : `<input type="text" id="m-assignee" value="${escH(currentUser.name)}" readonly style="opacity:0.6;cursor:not-allowed;"/>`
+        }</div>
+      </div>
+
+      <div class="field-row" id="prio-due-row">
+        <div class="field"><label>Priority</label><select id="m-prio">${PRIORITIES.map(p=>`<option ${isEdit&&t.priority===p?'selected':(!isEdit&&p==='Medium'?'selected':'')}>${p}</option>`).join('')}</select></div>
+        <div class="field"><label>Due date *</label><input type="date" id="m-due" value="${isEdit?t.due:''}"/></div>
+      </div>
+      <div class="field" id="status-field"><label>Status</label><select id="m-status">${STATUSES.map(s=>`<option ${isEdit&&t.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field"><label>Notes (optional)</label><textarea id="m-note" placeholder="Extra details…">${isEdit?escH(t.note||''):''}</textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveTaskModal(${isEdit?t.id:'null'})">${isEdit?'Save changes':'Add task'}</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+  if(!isEdit)document.getElementById('m-name').addEventListener('keydown',e=>{if(e.key==='Enter')saveTaskModal(null);});
+  _pendingRepairReport=null;
+  _pendingServiceReport=null;
+  // If editing a repair, re-run type-change to lock fields
+  if(isRepair) onTaskTypeChange('REPAIR REQUEST', true);
+}
+
+let _pendingRepairReport=null;
+let _pendingServiceReport=null;
+
+function onTaskTypeChange(val, skipDueReset){
+  const rf=document.getElementById('repair-fields');
+  const af=document.getElementById('assignee-field');
+  const priSel=document.getElementById('m-prio');
+  const dueSel=document.getElementById('m-due');
+
+  if(val==='REPAIR REQUEST'){
+    if(rf)rf.style.display='block';
+    if(af)af.style.display='none';
+    // Auto-set priority to High and due date to today+3
+    if(priSel)priSel.value='High';
+    if(dueSel&&!skipDueReset){
+      const d=new Date();d.setDate(d.getDate()+3);
+      dueSel.value=d.toISOString().slice(0,10);
+    }
+    // Auto-set status to first option (admin will manage)
+    const stSel=document.getElementById('m-status');
+    if(stSel&&!skipDueReset)stSel.value='Not Started';
+  } else {
+    if(rf)rf.style.display='none';
+    if(af)af.style.display='block';
+    // Restore employee default assignee if not admin
+    if(currentUser.role!=='admin'){
+      const ai=document.getElementById('m-assignee');
+      if(ai)ai.value=currentUser.name;
+    }
+  }
+}
+
+function handleRepairReportFile(event){
+  const file=event.target.files[0];if(!file)return;
+  if(file.size>5*1024*1024){toast('File too large (max 5MB)','error');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    _pendingRepairReport={name:file.name,size:file.size,type:file.type,data:e.target.result,addedAt:Date.now()};
+    const lbl=document.getElementById('repair-report-label');
+    if(lbl)lbl.innerHTML=`<span style="color:var(--green);">✓ ${escH(file.name)}</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+function handleRepairReportDrop(event){
+  event.preventDefault();
+  const file=event.dataTransfer.files[0];if(!file)return;
+  handleRepairReportFile({target:{files:[file]}});
+}
+function handleServiceReportFile(event){
+  const file=event.target.files[0];if(!file)return;
+  if(file.size>5*1024*1024){toast('File too large (max 5MB)','error');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    _pendingServiceReport={name:file.name,size:file.size,type:file.type,data:e.target.result,addedAt:Date.now()};
+    const lbl=document.getElementById('service-report-label');
+    if(lbl)lbl.innerHTML=`<span style="color:var(--green);">✓ ${escH(file.name)}</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+function handleServiceReportDrop(event){
+  event.preventDefault();
+  const file=event.dataTransfer.files[0];if(!file)return;
+  handleServiceReportFile({target:{files:[file]}});
+}
+function saveTaskModal(editId){
+  const name=document.getElementById('m-name').value.trim();
+  const type=document.getElementById('m-type').value;
+  if(!name){document.getElementById('m-name').focus();return;}
+
+  // For repair: due is auto-set, no "Assigned to" field shown
+  let due=document.getElementById('m-due').value;
+  if(!due){document.getElementById('m-due').focus();return;}
+
+  // Repair-specific validation
+  if(type==='REPAIR REQUEST'){
+    const rn=document.getElementById('m-repair-num')?.value.trim();
+    if(!rn){toast('Repair Request # is required','error');return;}
+    if(!editId&&!_pendingRepairReport){toast('Please upload the Repair Request Report','error');return;}
+  }
+
+  const repairNum=document.getElementById('m-repair-num')?.value.trim()||'';
+  const quotationAssignee=document.getElementById('m-quotation-assignee')?.value||'';
+  const repairStatus=document.getElementById('m-repair-status')?.value||REPAIR_STATUSES[0];
+
+  // For repair requests: assignee is always the admin account
+  const adminUser=db.users.find(u=>u.role==='admin');
+  const repairAssignee=adminUser?adminUser.name:'Admin';
+
+  if(editId){
+    const t=db.tasks.find(x=>x.id===editId);if(!t)return;
+    t.name=name;t.type=type;
+    t.serial=document.getElementById('m-serial').value.trim();
+    if(type==='REPAIR REQUEST'){
+      t.assignee=repairAssignee;
+      t.priority='High';
+    } else {
+      t.assignee=document.getElementById('m-assignee')?.value||'';
+      t.priority=document.getElementById('m-prio').value;
+    }
+    t.due=due;
+    t.status=document.getElementById('m-status').value;
+    t.note=document.getElementById('m-note').value.trim();
+    if(type==='REPAIR REQUEST'){
+      t.repairNum=repairNum;
+      t.quotationAssignee=quotationAssignee;
+      t.repairStatus=repairStatus;
+      if(_pendingRepairReport)t.repairReport=_pendingRepairReport;
+      if(_pendingServiceReport)t.serviceReport=_pendingServiceReport;
+    }
+  } else {
+    const task={
+      id:db.nextTaskId++,name,type,
+      serial:document.getElementById('m-serial').value.trim(),
+      assignee:type==='REPAIR REQUEST'?repairAssignee:(document.getElementById('m-assignee')?.value||''),
+      priority:type==='REPAIR REQUEST'?'High':document.getElementById('m-prio').value,
+      due,
+      status:document.getElementById('m-status').value,
+      note:document.getElementById('m-note').value.trim(),
+      createdAt:Date.now(),completedAt:null,attachments:[]
+    };
+    if(type==='REPAIR REQUEST'){
+      task.repairNum=repairNum;
+      task.serviceReport=_pendingServiceReport||null;
+      task.quotationAssignee=quotationAssignee;
+      task.repairStatus=REPAIR_STATUSES[0];
+      task.repairReport=_pendingRepairReport||null;
+      task.quotation=null;
+      task.invoice=null;
+    }
+    db.tasks.push(task);
+  }
+  _pendingRepairReport=null;
+  _pendingServiceReport=null;
+  closeModal();saveData();renderTaskList();toast(editId?'Task updated ✓':'Task added ✓','success');
+}
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closePanel();}});
+
+// ══════════════════════════════════════════════
+//  SETTINGS PAGE
+// ══════════════════════════════════════════════
+// EmailJS config — fill in your own IDs to enable real email sending
+const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';
+const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';
+const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';
+let emailjsReady = false;
+function initEmailJS(){
+  if(emailjsReady||!window.emailjs)return;
+  try{emailjs.init({publicKey:EMAILJS_PUBLIC_KEY});emailjsReady=true;}catch(e){}
+}
+
+function renderSettings(){
+  const u=currentUser;
+  const emailLinked=!!(u.email&&u.email.trim());
+  const notifOn=!!(u.emailNotif);
+  document.getElementById('settings-content').innerHTML=`
+
+    <!-- Change Password -->
+    <div class="settings-section">
+      <div class="settings-section-title">🔒 Change Password</div>
+      <div class="settings-section-desc">Update your account password. You'll need your current password to confirm.</div>
+      <div class="field"><label>Current password</label><input type="password" id="sp-cur" placeholder="Current password"/></div>
+      <div class="field"><label>New password</label><input type="password" id="sp-new" placeholder="New password (min 6 chars)"/></div>
+      <div class="field"><label>Confirm new password</label><input type="password" id="sp-conf" placeholder="Repeat new password"/></div>
+      <button class="btn btn-primary" onclick="savePassword()">Update password</button>
+    </div>
+
+    <!-- Email & Notifications -->
+    <div class="settings-section">
+      <div class="settings-section-title">📧 Email &amp; Notifications</div>
+      <div class="settings-section-desc">Link your email to receive a notification whenever one of your tasks is marked as completed.</div>
+
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Email address</div>
+          <div class="settings-row-sub">${emailLinked?`Linked: <span style="color:var(--accent)">${escH(u.email)}</span>`:'No email linked yet'}</div>
+        </div>
+        <span class="email-status ${emailLinked?'linked':'unlinked'}">${emailLinked?'Linked':'Not linked'}</span>
+      </div>
+
+      <div class="field" style="margin-top:1rem;">
+        <label>Email address</label>
+        <input type="email" id="sp-email" value="${emailLinked?escH(u.email):''}" placeholder="your@email.com"/>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Email notifications</div>
+          <div class="settings-row-sub">Get an email when your tasks are completed</div>
+        </div>
+        <label class="toggle-wrap"><input type="checkbox" id="sp-notif" ${notifOn?'checked':''} onchange="saveEmailNotifToggle(this.checked)"/><span class="toggle-slider"></span></label>
+      </div>
+
+      <div style="margin-top:1rem;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveEmail()">Save email</button>
+        <button class="btn btn-ghost" onclick="sendTestEmail()" ${emailLinked?'':'disabled'} title="${emailLinked?'Send a test notification':'Link an email first'}">Send test notification</button>
+      </div>
+
+      <div id="emailjs-note" style="margin-top:1rem;background:var(--accent-s);border:1px solid rgba(79,124,255,0.25);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--accent);">
+        ℹ️ <strong>Email setup required:</strong> To enable real email delivery, replace the <code>EMAILJS_SERVICE_ID</code>, <code>EMAILJS_TEMPLATE_ID</code>, and <code>EMAILJS_PUBLIC_KEY</code> constants in the script with your free <a href="https://www.emailjs.com" target="_blank" style="color:var(--accent)">EmailJS</a> credentials. Your email preference is saved now and will work as soon as those keys are set.
+      </div>
+    </div>`;
+}
+
+function savePassword(){
+  const cur=document.getElementById('sp-cur').value;
+  const nw=document.getElementById('sp-new').value;
+  const conf=document.getElementById('sp-conf').value;
+  if(!cur||!nw||!conf){toast('All password fields are required','error');return;}
+  if(cur!==currentUser.password){toast('Current password is incorrect','error');return;}
+  if(nw.length<6){toast('New password must be at least 6 characters','error');return;}
+  if(nw!==conf){toast('New passwords do not match','error');return;}
+  currentUser.password=nw;
+  const u=db.users.find(x=>x.id===currentUser.id);
+  if(u)u.password=nw;
+  saveData();
+  document.getElementById('sp-cur').value='';
+  document.getElementById('sp-new').value='';
+  document.getElementById('sp-conf').value='';
+  toast('Password updated ✓','success');
+}
+
+function saveEmail(){
+  const email=document.getElementById('sp-email').value.trim();
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Please enter a valid email address','error');return;}
+  currentUser.email=email;
+  const u=db.users.find(x=>x.id===currentUser.id);
+  if(u)u.email=email;
+  saveData();
+  toast(email?'Email linked ✓':'Email removed','success');
+  renderSettings();
+}
+
+function saveEmailNotifToggle(val){
+  currentUser.emailNotif=val;
+  const u=db.users.find(x=>x.id===currentUser.id);
+  if(u)u.emailNotif=val;
+  saveData();
+  toast(`Email notifications ${val?'enabled':'disabled'}`,'success');
+}
+
+function sendTestEmail(){
+  if(!currentUser.email){toast('No email linked','error');return;}
+  dispatchEmailNotif(currentUser,{name:'Test Task — this is a sample notification',assignee:currentUser.name,status:'Completed'});
+}
+
+function dispatchEmailNotif(user,task){
+  if(!user||!user.email||!user.emailNotif)return;
+  initEmailJS();
+  if(!emailjsReady||EMAILJS_PUBLIC_KEY==='YOUR_PUBLIC_KEY'){
+    console.log('[EmailJS] Not configured — would send to:',user.email,'for task:',task.name);
+    toast('Email notification would be sent (EmailJS not configured yet)');
+    return;
+  }
+  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID,{
+    to_name: user.name,
+    to_email: user.email,
+    task_name: task.name,
+    task_status: task.status||'Completed',
+    app_name: 'Task Tracker Pro'
+  }).then(()=>toast('Email notification sent ✓','success'))
+    .catch(err=>{console.error('EmailJS error:',err);toast('Email send failed','error');});
+}
+
+// ══════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard(){
+  const completed=db.tasks.filter(t=>t.status==='Completed');
+  const withRT=completed.filter(t=>responseTime(t)!=null);
+  const rtVals=withRT.map(t=>responseTime(t));
+  const avgRT=rtVals.length?rtVals.reduce((a,b)=>a+b,0)/rtVals.length:null;
+  const minRT=rtVals.length?Math.min(...rtVals):null;
+  const maxRT=rtVals.length?Math.max(...rtVals):null;
+
+  const empStats=EMPLOYEES_LIST.map(e=>{
+    const mine=db.tasks.filter(t=>t.assignee===e);
+    const done=mine.filter(t=>t.status==='Completed');
+    const rts=done.map(t=>responseTime(t)).filter(v=>v!=null);
+    return{name:e,total:mine.length,done:done.length,
+      avg:rts.length?rts.reduce((a,b)=>a+b,0)/rts.length:null,
+      rate:mine.length?Math.round(done.length/mine.length*100):0};
+  }).filter(e=>e.total>0);
+
+  const typeStats=TASK_TYPES.map(tp=>{
+    const mine=db.tasks.filter(t=>t.type===tp);
+    const done=mine.filter(t=>t.status==='Completed');
+    const rts=done.map(t=>responseTime(t)).filter(v=>v!=null);
+    return{name:tp,total:mine.length,done:done.length,
+      avg:rts.length?rts.reduce((a,b)=>a+b,0)/rts.length:null,
+      rate:mine.length?Math.round(done.length/mine.length*100):0};
+  }).filter(t=>t.total>0);
+
+  const maxEmpRT=Math.max(...empStats.filter(e=>e.avg!=null).map(e=>e.avg),1);
+
+  document.getElementById('dash-content').innerHTML=`
+  <div class="stats-grid" style="margin-bottom:1.5rem;">
+    <div class="stat-card"><div class="stat-label">Total tasks</div><div class="stat-value">${db.tasks.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value c-green">${completed.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg response</div><div class="stat-value c-purple">${fmtH(avgRT)}</div></div>
+    <div class="stat-card"><div class="stat-label">Completion rate</div><div class="stat-value c-yellow">${db.tasks.length?Math.round(completed.length/db.tasks.length*100):0}%</div></div>
+  </div>
+
+  <div class="dash-grid-2" style="margin-bottom:1.5rem;">
+    <div class="card">
+      <div class="card-title">Response time summary</div>
+      ${completed.length===0?`<div class="no-data">Complete tasks to see data</div>`:`
+      <div class="rt-row"><span>Fastest</span><span class="rt-val good">${fmtH(minRT)}</span></div>
+      <div class="rt-row"><span>Average</span><span class="rt-val ${rtCls(avgRT)}">${fmtH(avgRT)}</span></div>
+      <div class="rt-row"><span>Slowest</span><span class="rt-val bad">${fmtH(maxRT)}</span></div>
+      <div class="rt-row"><span>Tasks measured</span><span class="rt-val">${withRT.length}</span></div>`}
+    </div>
+    <div class="card">
+      <div class="card-title">Tasks by status</div>
+      ${STATUSES.map(s=>{
+        const cnt=db.tasks.filter(t=>t.status===s).length;
+        const pct=db.tasks.length?Math.round(cnt/db.tasks.length*100):0;
+        const cols={Completed:'#34d399','In Progress':'#4f7cff','Not Started':'#555b6e','On Hold':'#fbbf24'};
+        return `<div class="bar-row"><span class="bar-label">${s}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${cols[s]||'#4f7cff'};"></div></div><span class="bar-val">${cnt}</span></div>`;
+      }).join('')}
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div class="card-title">Employee performance — completion rate &amp; avg response time</div>
+    ${empStats.length===0?`<div class="no-data">No data</div>`:''}
+    ${empStats.map(e=>{
+      const ac=avatarBg(e.name);
+      const col=e.rate>=80?'#34d399':e.rate>=50?'#4f7cff':'#f87171';
+      return `<div class="bar-row" style="margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:7px;width:130px;flex-shrink:0;">
+          <div class="avatar" style="background:${ac.bg};color:${ac.fg};width:22px;height:22px;font-size:9px;">${e.name.slice(0,2)}</div>
+          <span class="bar-label" style="width:auto;">${e.name}</span>
+        </div>
+        <div style="flex:1;">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:3px;"><span>${e.done}/${e.total}</span><span>${e.rate}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${e.rate}%;background:${col};"></div></div>
+        </div>
+        <span class="bar-val" style="color:${e.avg!=null?'var(--purple)':'var(--text3)'};">${fmtH(e.avg)}</span>
+      </div>`;
+    }).join('')}
+    ${empStats.length>0?`<div style="font-size:11px;color:var(--text3);margin-top:4px;">Right column = avg response time</div>`:''}
+  </div>
+
+  <div class="dash-grid-2" style="margin-bottom:1.5rem;">
+    <div class="card">
+      <div class="card-title">Task type volume &amp; completion</div>
+      ${typeStats.map(tp=>{
+        const pct=tp.total?Math.round(tp.done/tp.total*100):0;
+        const col=pct>=80?'#34d399':pct>=50?'#4f7cff':'#f87171';
+        return `<div class="bar-row"><span class="bar-label" title="${tp.name}">${tp.name.length>16?tp.name.slice(0,15)+'…':tp.name}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div><span class="bar-val">${tp.done}/${tp.total}</span></div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">Avg response by type</div>
+      ${typeStats.filter(t=>t.avg!=null).length===0?`<div class="no-data">No data yet</div>`:''}
+      ${typeStats.filter(t=>t.avg!=null).map(tp=>`
+        <div class="rt-row"><span style="font-size:12px;" title="${tp.name}">${tp.name.length>20?tp.name.slice(0,19)+'…':tp.name}</span><span class="rt-val ${rtCls(tp.avg)}">${fmtH(tp.avg)}</span></div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recently completed</div>
+    ${completed.length===0?`<div class="no-data">No completed tasks yet</div>`:''}
+    ${completed.slice().sort((a,b)=>(b.completedAt||0)-(a.completedAt||0)).slice(0,6).map(t=>{
+      const rt=responseTime(t);const ac=avatarBg(t.assignee||'');
+      return `<div class="rt-row">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escH(t.name)}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px;font-family:'DM Mono',monospace;">${t.type||''}${t.serial?' · '+t.serial:''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:12px;">
+          ${avatarEl(t.assignee||'',20)}
+          <span style="font-size:11px;color:var(--text2);">${t.assignee||'—'}</span>
+          <span class="rt-val ${rtCls(rt)}">${fmtH(rt)}</span>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ══════════════════════════════════════════════
+//  ADMIN PANEL
+// ══════════════════════════════════════════════
+function renderAdmin(){
+  document.getElementById('admin-content').innerHTML=`
+  <div style="margin-bottom:1.5rem;">
+    <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px;">Employee Accounts</div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Employee</th><th>Username</th><th>Status</th><th>Role</th><th>Tasks</th>
+            <th style="text-align:center">Tasks</th><th style="text-align:center">Dashboard</th><th style="text-align:center">Admin</th>
+            <th>Actions</th>
+          </tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px;">Platform Settings</div>
+    <div class="dash-grid-2">
+      <div class="card">
+        <div class="card-title">Quick stats</div>
+        <div class="rt-row"><span>Total accounts</span><span style="font-size:13px;font-weight:500;">${db.users.length}</span></div>
+        <div class="rt-row"><span>Active accounts</span><span style="font-size:13px;font-weight:500;color:var(--green);">${db.users.filter(u=>u.active).length}</span></div>
+        <div class="rt-row"><span>Total tasks</span><span style="font-size:13px;font-weight:500;">${db.tasks.length}</span></div>
+        <div class="rt-row"><span>Completed tasks</span><span style="font-size:13px;font-weight:500;color:var(--green);">${db.tasks.filter(t=>t.status==='Completed').length}</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Data management</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="exportData()" style="justify-content:flex-start;">📤 Export all data (JSON)</button>
+          <button class="btn btn-danger btn-sm" onclick="clearCompleted()" style="justify-content:flex-start;">🗑 Clear completed tasks</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAll()" style="justify-content:flex-start;">⚠️ Reset all data</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  renderUsersTable();
+}
+
+function renderUsersTable(){
+  const tbody=document.getElementById('users-tbody');if(!tbody)return;
+  const empUsers=db.users.filter(u=>u.role!=='admin');
+  tbody.innerHTML=empUsers.map(u=>{
+    const taskCount=db.tasks.filter(t=>t.assignee===u.name).length;
+    const ac=avatarBg(u.name);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;">
+        <div class="avatar" style="background:${ac.bg};color:${ac.fg};width:28px;height:28px;font-size:11px;">${u.name.slice(0,2)}</div>
+        <span style="font-weight:500;">${escH(u.name)}</span>
+      </div></td>
+      <td><code style="font-size:12px;color:var(--text2);">${escH(u.username)}</code></td>
+      <td><span class="status-badge ${u.active?'active':'inactive'}">${u.active?'Active':'Inactive'}</span></td>
+      <td><span class="role-pill ${u.role}">${u.role}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;">${taskCount}</td>
+      <td style="text-align:center;"><label class="toggle-wrap"><input type="checkbox" ${u.access.tasks?'checked':''} onchange="toggleAccess('${u.id}','tasks',this.checked)"/><span class="toggle-slider"></span></label></td>
+      <td style="text-align:center;"><label class="toggle-wrap"><input type="checkbox" ${u.access.dashboard?'checked':''} onchange="toggleAccess('${u.id}','dashboard',this.checked)"/><span class="toggle-slider"></span></label></td>
+      <td style="text-align:center;"><label class="toggle-wrap"><input type="checkbox" ${u.access.admin?'checked':''} onchange="toggleAccess('${u.id}','admin',this.checked)"/><span class="toggle-slider"></span></label></td>
+      <td><div style="display:flex;gap:4px;">
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="editUser('${u.id}')" title="Edit">✏️</button>
+        <button class="btn ${u.active?'btn-danger':'btn-ghost'} btn-sm btn-icon" onclick="toggleActive('${u.id}')" title="${u.active?'Deactivate':'Activate'}">${u.active?'🔒':'🔓'}</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="resetPassword('${u.id}')" title="Reset password">🔑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleAccess(userId,perm,val){
+  const u=db.users.find(x=>x.id===userId);if(!u)return;
+  u.access[perm]=val;saveData();
+  toast(`${u.name}: ${perm} ${val?'enabled':'disabled'}`);
+  // If current user's access changed, refresh nav
+  if(currentUser&&currentUser.id===userId){currentUser=u;initApp();}
+}
+function toggleActive(userId){
+  const u=db.users.find(x=>x.id===userId);if(!u)return;
+  u.active=!u.active;saveData();renderUsersTable();
+  toast(`${u.name} ${u.active?'activated':'deactivated'}`);
+}
+function resetPassword(userId){
+  const u=db.users.find(x=>x.id===userId);if(!u)return;
+  const np=prompt(`New password for ${u.name}:`);
+  if(!np||!np.trim())return;
+  u.password=np.trim();saveData();toast(`Password updated for ${u.name}`,'success');
+}
+function editUser(userId){
+  const u=db.users.find(x=>x.id===userId);if(!u)return;
+  document.getElementById('modal-root').innerHTML=`
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3>Edit employee</h3>
+      <div class="field"><label>Full name</label><input type="text" id="eu-name" value="${escH(u.name)}"/></div>
+      <div class="field"><label>Username</label><input type="text" id="eu-user" value="${escH(u.username)}"/></div>
+      <div class="field"><label>New password <span style="color:var(--text3)">(leave blank to keep current)</span></label><input type="password" id="eu-pass" placeholder="New password"/></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditUser('${userId}')">Save</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+}
+function saveEditUser(userId){
+  const u=db.users.find(x=>x.id===userId);if(!u)return;
+  const name=document.getElementById('eu-name').value.trim();
+  const uname=document.getElementById('eu-user').value.trim();
+  const pass=document.getElementById('eu-pass').value;
+  if(!name||!uname){toast('Name and username required','error');return;}
+  if(db.users.find(x=>x.username===uname&&x.id!==userId)){toast('Username already taken','error');return;}
+  // Update task assignments if name changed
+  if(u.name!==name){db.tasks.filter(t=>t.assignee===u.name).forEach(t=>t.assignee=name);}
+  u.name=name;u.username=uname;if(pass)u.password=pass;
+  saveData();closeModal();renderAdmin();toast('Employee updated ✓','success');
+}
+
+function openAddUser(){
+  document.getElementById('modal-root').innerHTML=`
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3>Add employee account</h3>
+      <div class="field"><label>Full name *</label><input type="text" id="nu-name" placeholder="EMPLOYEE NAME" autofocus/></div>
+      <div class="field"><label>Username *</label><input type="text" id="nu-user" placeholder="username"/></div>
+      <div class="field"><label>Password *</label><input type="password" id="nu-pass" placeholder="Password"/></div>
+      <div class="field"><label>Access permissions</label>
+        <div style="display:flex;flex-direction:column;gap:8px;background:var(--surface2);border-radius:var(--radius);padding:12px;">
+          ${['tasks','dashboard','admin'].map(p=>`
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;cursor:pointer;">
+            <span>${p.charAt(0).toUpperCase()+p.slice(1)}</span>
+            <label class="toggle-wrap"><input type="checkbox" id="na-${p}" ${p==='tasks'?'checked':''}/><span class="toggle-slider"></span></label>
+          </label>`).join('')}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewUser()">Create account</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+}
+function saveNewUser(){
+  const name=document.getElementById('nu-name').value.trim().toUpperCase();
+  const uname=document.getElementById('nu-user').value.trim().toLowerCase();
+  const pass=document.getElementById('nu-pass').value;
+  if(!name||!uname||!pass){toast('All fields required','error');return;}
+  if(db.users.find(x=>x.username===uname)){toast('Username already taken','error');return;}
+  db.users.push({id:'u'+db.nextUserId++,username:uname,password:pass,name,role:'employee',active:true,
+    access:{tasks:document.getElementById('na-tasks').checked,
+            dashboard:document.getElementById('na-dashboard').checked,
+            admin:document.getElementById('na-admin').checked},
+    createdAt:Date.now()});
+  saveData();closeModal();renderAdmin();toast(`Account created for ${name} ✓`,'success');
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='task-tracker-export-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function clearCompleted(){
+  if(!confirm('Remove all completed tasks?'))return;
+  db.tasks=db.tasks.filter(t=>t.status!=='Completed');
+  saveData();renderAdmin();renderTaskList();toast('Completed tasks cleared');
+}
+function resetAll(){
+  if(!confirm('Reset ALL data to defaults? This cannot be undone.'))return;
+  localStorage.removeItem(SK);db=loadData();
+  renderAdmin();renderTaskList();toast('Data reset to defaults');
+}
+// ══════════════════════════════════════════════
+//  FINANCE DASHBOARD (Admin only)
+// ══════════════════════════════════════════════
+function renderFinance(){
+  const now=new Date();
+  const curYear=now.getFullYear();
+  const curMonth=now.getMonth();
+
+  // Only invoiced repairs count as actual income
+  // Use submittedValue as the authoritative amount for all dashboards
+  const invoicedTasks=db.tasks.filter(t=>
+    t.type==='REPAIR REQUEST'&&t.submittedValue&&parseFloat(t.submittedValue)>0
+  );
+
+  // All repair tasks with a submitted value (for the breakdown table)
+  const repairTasks=db.tasks.filter(t=>t.type==='REPAIR REQUEST'&&t.submittedValue&&parseFloat(t.submittedValue)>0);
+
+  // Build monthly income (last 6 months) from invoiced tasks
+  const months=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(curYear,curMonth-i,1);
+    months.push({year:d.getFullYear(),month:d.getMonth(),label:d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'}),income:0,count:0});
+  }
+  invoicedTasks.forEach(t=>{
+    const d=new Date(t.completedAt||t.createdAt);
+    const mi=months.findIndex(m=>m.year===d.getFullYear()&&m.month===d.getMonth());
+    if(mi>=0){months[mi].income+=parseFloat(t.submittedValue||0);months[mi].count++;}
+  });
+
+  const thisMonth=months[months.length-1];
+  const lastMonth=months[months.length-2];
+  const totalInvoiced=months.reduce((s,m)=>s+m.income,0);
+  const avgMonthly=totalInvoiced/months.length||0;
+  const delta=lastMonth.income>0?((thisMonth.income-lastMonth.income)/lastMonth.income*100):0;
+  const maxIncome=Math.max(...months.map(m=>m.income),1);
+
+  // Pending (approved but not yet invoiced)
+  const pendingVal=db.tasks.filter(t=>t.type==='REPAIR REQUEST'&&
+    (t.repairStatus==='Quotation Approved'||t.repairStatus==='In Repair'||t.repairStatus==='Repair Completed'))
+    .reduce((s,t)=>s+parseFloat(t.submittedValue||0),0);
+
+  const fc=db.forecast||{};
+  const fmtKWD=n=>`KWD ${parseFloat(n||0).toLocaleString('en-GB',{minimumFractionDigits:3,maximumFractionDigits:3})}`;
+
+  // Auto-sum submitted values from all repair tasks that have a submittedValue
+  const autoSubmittedTotal=db.tasks
+    .filter(t=>t.type==='REPAIR REQUEST'&&t.submittedValue)
+    .reduce((s,t)=>s+parseFloat(t.submittedValue||0),0);
+  // Always override fc.avg with the live auto-sum
+  fc.avg=autoSubmittedTotal.toFixed(3);
+
+  document.getElementById('finance-content').innerHTML=`
+
+  <!-- KPI row -->
+  <div class="fin-kpi-grid">
+    <div class="fin-kpi green">
+      <div class="fin-kpi-label">This Month Invoiced</div>
+      <div class="fin-kpi-value" style="color:var(--green);">${fmtKWD(thisMonth.income)}</div>
+      <div class="fin-kpi-delta ${delta>=0?'up':'down'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1)}% vs last month</div>
+    </div>
+    <div class="fin-kpi blue">
+      <div class="fin-kpi-label">6-Month Total Invoiced</div>
+      <div class="fin-kpi-value" style="color:var(--accent);">${fmtKWD(totalInvoiced)}</div>
+      <div class="fin-kpi-sub">${months.reduce((s,m)=>s+m.count,0)} invoiced repairs</div>
+    </div>
+    <div class="fin-kpi yellow">
+      <div class="fin-kpi-label">Avg Monthly</div>
+      <div class="fin-kpi-value" style="color:var(--yellow);">${fmtKWD(avgMonthly)}</div>
+      <div class="fin-kpi-sub">Last 6 months</div>
+    </div>
+    <div class="fin-kpi purple">
+      <div class="fin-kpi-label">Pipeline (Not Yet Invoiced)</div>
+      <div class="fin-kpi-value" style="color:var(--purple);">${fmtKWD(pendingVal)}</div>
+      <div class="fin-kpi-sub">${db.tasks.filter(t=>t.type==='REPAIR REQUEST'&&(t.repairStatus==='Quotation Approved'||t.repairStatus==='In Repair'||t.repairStatus==='Repair Completed')).length} repairs in progress</div>
+    </div>
+  </div>
+
+  <!-- Bar chart -->
+  <div class="forecast-card">
+    <h3>📊 Monthly Invoiced Repair Income</h3>
+    <div class="fc-sub">Last 6 months — invoiced repairs only (Invoiced + Submitted to Central Workshop)</div>
+    <div class="month-bar-wrap">
+      ${months.map(m=>`
+        <div class="month-bar-col">
+          <div class="month-bar-val" style="font-size:9px;">${m.income>0?fmtKWD(m.income).replace('KWD ',''):''}</div>
+          <div class="month-bar" style="height:${Math.max(4,Math.round(m.income/maxIncome*100))}px;background:${m.month===curMonth&&m.year===curYear?'var(--green)':'rgba(52,211,153,0.35)'};" title="${fmtKWD(m.income)}"></div>
+          <div class="month-bar-label">${m.label}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- ── Monthly Progress Analytics ── -->
+  <div class="forecast-card">
+    <h3>📈 Monthly Progress Analytics</h3>
+    <div class="fc-sub">Track your key metrics month-over-month to spot trends and improve performance</div>
+
+    <!-- Analytics top row: 3 mini-charts -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+
+      <!-- Repair volume trend -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Repair Volume (6 mo)</div>
+        <div style="display:flex;align-items:flex-end;gap:4px;height:50px;">
+          ${months.map(m=>`
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;">
+              <div style="width:100%;background:${m.month===curMonth&&m.year===curYear?'var(--accent)':'rgba(79,124,255,0.3)'};border-radius:3px 3px 0 0;height:${m.count>0?Math.max(6,Math.round(m.count/Math.max(...months.map(x=>x.count),1)*44))+'px':'3px'};transition:height 0.4s;" title="${m.count} repairs"></div>
+              <div style="font-size:8px;color:var(--text3);font-family:'DM Mono',monospace;">${m.label.split(' ')[0]}</div>
+            </div>`).join('')}
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;font-size:11px;">
+          <span style="color:var(--text3);">Total:</span>
+          <span style="color:var(--accent);font-weight:700;font-family:'DM Mono',monospace;">${months.reduce((s,m)=>s+m.count,0)} repairs</span>
+        </div>
+      </div>
+
+      <!-- Income trend -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Income Trend (KWD)</div>
+        <div style="display:flex;align-items:flex-end;gap:4px;height:50px;">
+          ${months.map(m=>`
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;">
+              <div style="width:100%;background:${m.month===curMonth&&m.year===curYear?'var(--green)':'rgba(52,211,153,0.3)'};border-radius:3px 3px 0 0;height:${m.income>0?Math.max(6,Math.round(m.income/maxIncome*44))+'px':'3px'};transition:height 0.4s;" title="${fmtKWD(m.income)}"></div>
+              <div style="font-size:8px;color:var(--text3);font-family:'DM Mono',monospace;">${m.label.split(' ')[0]}</div>
+            </div>`).join('')}
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;font-size:11px;">
+          <span style="color:var(--text3);">Best month:</span>
+          <span style="color:var(--green);font-weight:700;font-family:'DM Mono',monospace;">${fmtKWD(Math.max(...months.map(m=>m.income)))}</span>
+        </div>
+      </div>
+
+      <!-- MoM Growth -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Month-on-Month Growth</div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          ${months.slice(1).map((m,i)=>{
+            const prev=months[i];
+            const pct=prev.income>0?((m.income-prev.income)/prev.income*100):null;
+            const isPos=pct===null?null:pct>=0;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+              <span style="color:var(--text3);font-family:'DM Mono',monospace;">${m.label}</span>
+              <span style="font-weight:600;color:${pct===null?'var(--text3)':isPos?'var(--green)':'var(--red)'};">
+                ${pct===null?'—':(isPos?'▲ ':'▼ ')+Math.abs(pct).toFixed(1)+'%'}
+              </span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics details table -->
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border2);">
+            <th style="padding:8px 10px;text-align:left;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Month</th>
+            <th style="padding:8px 10px;text-align:center;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Repairs</th>
+            <th style="padding:8px 10px;text-align:right;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Income (KWD)</th>
+            <th style="padding:8px 10px;text-align:right;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Avg/Job (KWD)</th>
+            <th style="padding:8px 10px;text-align:center;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">vs Target</th>
+            <th style="padding:8px 10px;text-align:left;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Progress</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(()=>{
+            const target=avgMonthly||1;
+            return months.map((m,idx)=>{
+              const avgJob=m.count>0?(m.income/m.count):0;
+              const pct=Math.min(100,Math.round(m.income/target*100));
+              const isCur=m.month===curMonth&&m.year===curYear;
+              const prev=months[idx-1];
+              const mom=prev&&prev.income>0?((m.income-prev.income)/prev.income*100):null;
+              return `<tr style="border-bottom:1px solid var(--border);${isCur?'background:rgba(52,211,153,0.04);':''}">
+                <td style="padding:9px 10px;font-weight:${isCur?'700':'400'};color:${isCur?'var(--text)':'var(--text2)'};">
+                  ${m.label}${isCur?'<span style="font-size:9px;background:var(--green-s);color:var(--green);border-radius:99px;padding:1px 6px;margin-left:6px;font-weight:600;">NOW</span>':''}
+                </td>
+                <td style="padding:9px 10px;text-align:center;font-family:'DM Mono',monospace;color:var(--accent);">${m.count||'—'}</td>
+                <td style="padding:9px 10px;text-align:right;font-family:'DM Mono',monospace;font-weight:${isCur?'700':'400'};color:${m.income>0?'var(--green)':'var(--text3)'};">
+                  ${m.income>0?m.income.toLocaleString('en-GB',{minimumFractionDigits:3}):'—'}
+                </td>
+                <td style="padding:9px 10px;text-align:right;font-family:'DM Mono',monospace;color:var(--text2);">${avgJob>0?avgJob.toLocaleString('en-GB',{minimumFractionDigits:3}):'—'}</td>
+                <td style="padding:9px 10px;text-align:center;">
+                  ${m.income>0?`<span style="font-size:10px;font-weight:600;color:${pct>=100?'var(--green)':pct>=60?'var(--yellow)':'var(--red)'};">${pct}%</span>`:'<span style="color:var(--text3);font-size:11px;">—</span>'}
+                </td>
+                <td style="padding:9px 10px;">
+                  <div style="height:5px;background:var(--border2);border-radius:99px;width:100%;overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:${pct>=100?'var(--green)':pct>=60?'var(--yellow)':'var(--red)'};border-radius:99px;transition:width 0.5s;"></div>
+                  </div>
+                </td>
+              </tr>`;
+            }).join('');
+          })()}
+        </tbody>
+        <tfoot>
+          <tr style="border-top:2px solid var(--border2);background:var(--surface2);">
+            <td style="padding:10px;font-weight:700;font-size:12px;color:var(--text);">6-Month Total</td>
+            <td style="padding:10px;text-align:center;font-family:'DM Mono',monospace;font-weight:700;color:var(--accent);">${months.reduce((s,m)=>s+m.count,0)}</td>
+            <td style="padding:10px;text-align:right;font-family:'DM Mono',monospace;font-weight:700;color:var(--green);">${totalInvoiced.toLocaleString('en-GB',{minimumFractionDigits:3})}</td>
+            <td style="padding:10px;text-align:right;font-family:'DM Mono',monospace;color:var(--text2);">
+              ${months.reduce((s,m)=>s+m.count,0)>0?(totalInvoiced/months.reduce((s,m)=>s+m.count,0)).toLocaleString('en-GB',{minimumFractionDigits:3}):'—'}
+            </td>
+            <td colspan="2" style="padding:10px;font-size:11px;color:var(--text3);">Avg monthly: ${fmtKWD(avgMonthly)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Insights row -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Best Month</div>
+        <div style="font-size:13px;font-weight:700;color:var(--green);font-family:'DM Mono',monospace;">${(()=>{const best=months.reduce((a,b)=>b.income>a.income?b:a,months[0]);return best.income>0?best.label:'N/A';})()}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;">${(()=>{const best=months.reduce((a,b)=>b.income>a.income?b:a,months[0]);return best.income>0?fmtKWD(best.income):'No data';})()}</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Active Months</div>
+        <div style="font-size:13px;font-weight:700;color:var(--accent);font-family:'DM Mono',monospace;">${months.filter(m=>m.income>0).length} / 6</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;">months with income</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">This Month Pace</div>
+        <div style="font-size:13px;font-weight:700;font-family:'DM Mono',monospace;color:${delta>=0?'var(--green)':'var(--red)'};">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1)}%</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;">vs last month</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly forecast tool -->
+  <div class="forecast-card">
+    <h3>🔮 Monthly Forecast for Management</h3>
+    <div class="fc-sub">Enter your estimates — the summary updates live and can be printed as a clean report</div>
+    <div class="forecast-input-grid" style="grid-template-columns:1fr 1fr;">
+      <div class="field"><label>Invoiced repair requests</label><input type="number" id="fc-jobs" value="${invoicedTasks.length||fc.jobs||''}" placeholder="Auto-filled from tasks" oninput="updateForecast()" readonly style="background:var(--surface3);cursor:not-allowed;"/></div>
+      <div class="field">
+        <label>Actual value of repairs submitted to Central Workshop (KWD)
+          <span style="font-size:10px;background:var(--green-s);color:var(--green);padding:1px 7px;border-radius:99px;margin-left:6px;font-weight:600;">AUTO</span>
+        </label>
+        <input type="number" id="fc-avg" value="${fc.avg||'0'}" step="0.001" readonly
+          style="background:var(--surface3);border:1px solid rgba(52,211,153,0.35);border-radius:var(--radius);color:var(--green);font-family:'DM Mono',monospace;font-size:14px;font-weight:700;padding:9px 12px;outline:none;width:100%;cursor:not-allowed;"/>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">
+          Summed from ${db.tasks.filter(t=>t.type==='REPAIR REQUEST'&&t.submittedValue).length} repair task(s) with submitted values
+          ${db.tasks.filter(t=>t.type==='REPAIR REQUEST'&&t.submittedValue).length>0?`<span style="color:var(--green);margin-left:4px;">· ${db.tasks.filter(t=>t.type==='REPAIR REQUEST'&&t.submittedValue).map(t=>`${escH(t.name||'Task')}: KWD ${parseFloat(t.submittedValue).toLocaleString('en-GB',{minimumFractionDigits:3})}`).join(' &nbsp;|&nbsp; ')}</span>`:'· Add submitted values in repair task quotations'}
+        </div>
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label>Service Contracts Income (KWD) — Auto-summed from contracts below</label>
+        <div id="forecast-live-total" style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 12px;font-size:13px;color:var(--text3);">Fill in fields to see total →</div>
+      </div>
+      <input type="hidden" id="fc-other" value="${fc.other||'0'}"/>
+    </div>
+
+    <!-- Service Contracts 151–156 -->
+    <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">📄 Service Contracts — Monthly Values (KWD)</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        ${[151,152,153,154,155,156].map(n=>`
+        <div class="field" style="margin-bottom:0;">
+          <label>Contract ${n}</label>
+          <input type="number" id="fc-contract-${n}" value="${(fc.contracts&&fc.contracts[n])||''}" placeholder="0.000" step="0.001" oninput="updateContractTotal()"/>
+        </div>`).join('')}
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;color:var(--text3);">Contracts total</span>
+        <span id="contracts-subtotal" style="font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--accent);">KWD 0.000</span>
+      </div>
+    </div>
+    <div id="forecast-result"></div>
+    <div style="margin-top:14px;display:flex;gap:8px;">
+      <button class="btn btn-primary btn-sm" onclick="saveForecast()">💾 Save forecast</button>
+      <button class="btn btn-ghost btn-sm" onclick="printForecast()">🖨️ Export report</button>
+    </div>
+  </div>
+
+  <!-- Repair income breakdown table -->
+  <div class="forecast-card">
+    <h3>🧾 Repair Income Breakdown</h3>
+    <div class="fc-sub">All repair tasks with quotations — sorted by most recent</div>
+    ${repairTasks.length===0?`<div style="font-size:13px;color:var(--text3);padding:1rem 0;">No repair quotations recorded yet</div>`:`
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead><tr style="border-bottom:2px solid var(--border2);">
+          <th style="padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Task / Serial</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Repair #</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Vendor</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Invoice #</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Status</th>
+          <th style="padding:9px 12px;text-align:right;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;">Amount (KWD)</th>
+        </tr></thead>
+        <tbody>
+          ${[...repairTasks].sort((a,b)=>(b.completedAt||b.createdAt)-(a.completedAt||a.createdAt)).map(t=>{
+            const isInvoiced=t.submittedValue&&parseFloat(t.submittedValue)>0;
+            const statusColor=isInvoiced?'var(--green)':t.repairStatus==='In Repair'?'var(--accent)':t.repairStatus==='Repair Completed'?'var(--yellow)':'var(--text3)';
+            const statusBg=isInvoiced?'var(--green-s)':t.repairStatus==='In Repair'?'var(--accent-s)':t.repairStatus==='Repair Completed'?'var(--yellow-s)':'var(--surface3)';
+            return `<tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:10px 12px;">
+                <div style="font-size:13px;font-weight:500;color:var(--text);">${escH(t.name)}</div>
+                ${t.serial?`<div style="font-size:11px;color:var(--accent);font-family:'DM Mono',monospace;margin-top:2px;">📟 ${escH(t.serial)}</div>`:''}
+              </td>
+              <td style="padding:10px 12px;font-family:'DM Mono',monospace;font-size:12px;color:var(--orange);">${escH(t.repairNum||'—')}</td>
+              <td style="padding:10px 12px;font-size:12px;color:var(--text2);">${escH(t.quotation.vendor||'—')}</td>
+              <td style="padding:10px 12px;font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);">${escH(t.invoice?.num||'—')}</td>
+              <td style="padding:10px 12px;">
+                <span style="font-size:11px;padding:3px 8px;border-radius:99px;background:${statusBg};color:${statusColor};font-family:'DM Mono',monospace;font-weight:600;">${escH(t.repairStatus||'—')}</span>
+              </td>
+              <td style="padding:10px 12px;text-align:right;font-family:'DM Mono',monospace;font-weight:700;font-size:14px;color:${isInvoiced?'var(--green)':'var(--text2)'};">${parseFloat(t.submittedValue||0).toLocaleString('en-GB',{minimumFractionDigits:3})}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+        <tfoot>
+          <tr style="border-top:2px solid var(--border2);background:var(--surface2);">
+            <td colspan="5" style="padding:12px;font-weight:700;font-size:13px;color:var(--text);">Total Invoiced</td>
+            <td style="padding:12px;text-align:right;font-family:'DM Mono',monospace;font-weight:700;font-size:16px;color:var(--green);">${invoicedTasks.reduce((s,t)=>s+parseFloat(t.submittedValue||0),0).toLocaleString('en-GB',{minimumFractionDigits:3})}</td>
+          </tr>
+          <tr style="background:var(--surface2);">
+            <td colspan="5" style="padding:4px 12px 12px;font-size:12px;color:var(--text3);">All quotations total</td>
+            <td style="padding:4px 12px 12px;text-align:right;font-family:'DM Mono',monospace;font-size:13px;color:var(--text2);">${repairTasks.reduce((s,t)=>s+parseFloat(t.submittedValue||0),0).toLocaleString('en-GB',{minimumFractionDigits:3})}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>`}
+  </div>`;
+
+  if(fc.jobs||fc.avg||fc.other) updateForecast();
+  // Initialize contracts subtotal display
+  setTimeout(updateContractTotal,50);
+}
+
+function updateForecast(){
+  const jobs=parseFloat(document.getElementById('fc-jobs')?.value)||0;
+  const avg=parseFloat(document.getElementById('fc-avg')?.value)||0;
+  const other=parseFloat(document.getElementById('fc-other')?.value)||0;
+  const fmtKWD=n=>parseFloat(n||0).toLocaleString('en-GB',{minimumFractionDigits:3,maximumFractionDigits:3});
+
+  const repairRev=avg; // actual value of repairs submitted to Central Workshop
+  const totalRev=repairRev+other;
+
+  // Update live total chip
+  const chip=document.getElementById('forecast-live-total');
+  if(chip)chip.innerHTML=`<span style="color:var(--text3);font-size:11px;">Projected total</span><br><span style="font-size:16px;font-weight:700;color:var(--green);">KWD ${fmtKWD(totalRev)}</span>`;
+
+  const el=document.getElementById('forecast-result');
+  if(!el)return;
+  if(!jobs&&!avg&&!other){el.innerHTML='';return;}
+
+  const monthLabel=new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'}).toUpperCase();
+
+  el.innerHTML=`
+  <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:20px;margin-top:8px;" id="forecast-print-area">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:2px solid var(--border2);">
+      <div>
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:4px;">Monthly Forecast</div>
+        <div style="font-size:18px;font-weight:700;color:var(--text);">${monthLabel}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:3px;">Projected Revenue</div>
+        <div style="font-size:26px;font-weight:700;font-family:'DM Mono',monospace;color:var(--green);">KWD ${fmtKWD(totalRev)}</div>
+      </div>
+    </div>
+    <div class="repair-income-row">
+      <div>
+        <div style="font-weight:600;font-size:13px;">Invoiced Repair Requests (Central Workshop)</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">${jobs} invoiced repairs · Actual submitted value</div>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-weight:600;font-size:14px;">KWD ${fmtKWD(avg)}</div>
+    </div>
+    <div class="repair-income-row" style="${!other?'opacity:0.4;':''}">
+      <div>
+        <div style="font-weight:600;font-size:13px;">Service Contracts Income</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Monthly recurring · Contracts 151–156</div>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-weight:600;font-size:14px;">KWD ${fmtKWD(other)}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0 0;margin-top:4px;border-top:2px solid var(--border2);">
+      <div style="font-size:15px;font-weight:700;color:var(--text);">Total Projected Revenue</div>
+      <div style="font-family:'DM Mono',monospace;font-size:20px;font-weight:700;color:var(--green);">KWD ${fmtKWD(totalRev)}</div>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--text3);text-align:right;">Prepared by ${currentUser.name} · ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div>
+  </div>`;
+}
+
+function updateContractTotal(){
+  const contracts={};
+  let total=0;
+  [151,152,153,154,155,156].forEach(n=>{
+    const v=parseFloat(document.getElementById('fc-contract-'+n)?.value)||0;
+    contracts[n]=v;total+=v;
+  });
+  const fmtKWD=n=>n.toLocaleString('en-GB',{minimumFractionDigits:3,maximumFractionDigits:3});
+  const sub=document.getElementById('contracts-subtotal');
+  if(sub)sub.textContent='KWD '+fmtKWD(total);
+  // sync hidden field and trigger forecast update
+  const hid=document.getElementById('fc-other');
+  if(hid){hid.value=total;updateForecast();}
+}
+
+function saveForecast(){
+  const contracts={};
+  [151,152,153,154,155,156].forEach(n=>{
+    contracts[n]=parseFloat(document.getElementById('fc-contract-'+n)?.value)||0;
+  });
+  db.forecast={
+    jobs:document.getElementById('fc-jobs')?.value||'',
+    avg:document.getElementById('fc-avg')?.value||'',
+    other:document.getElementById('fc-other')?.value||'',
+    contracts,
+    savedAt:Date.now()
+  };
+  saveData();toast('Forecast saved ✓','success');
+}
+
+function printForecast(){
+  const jobs=parseFloat(document.getElementById('fc-jobs')?.value)||0;
+  const avg=parseFloat(document.getElementById('fc-avg')?.value)||0;
+  const other=parseFloat(document.getElementById('fc-other')?.value)||0;
+  if(!jobs&&!avg&&!other){toast('Enter forecast data first','error');return;}
+
+  const fmtKWD=n=>parseFloat(n||0).toLocaleString('en-GB',{minimumFractionDigits:3,maximumFractionDigits:3});
+  const repairRev=avg; // actual value of repairs submitted to Central Workshop
+  const totalRev=repairRev+other;
+  const monthLabel=new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const now=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+
+  // Invoiced repairs for the print breakdown
+  const invoicedTasks=db.tasks.filter(t=>
+    t.type==='REPAIR REQUEST'&&t.submittedValue&&parseFloat(t.submittedValue)>0
+  );
+  const invoicedTotal=invoicedTasks.reduce((s,t)=>s+parseFloat(t.submittedValue||0),0);
+
+  const w=window.open('','_blank','width=720,height=900');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Forecast Report — ${monthLabel}</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Segoe UI',Arial,sans-serif;color:#1a1a1a;background:#fff;padding:0;}
+    .page{max-width:680px;margin:0 auto;padding:40px 48px;}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:24px;border-bottom:3px solid #1a1a1a;margin-bottom:28px;}
+    .header-left h1{font-size:24px;font-weight:700;letter-spacing:-0.5px;}
+    .header-left p{font-size:13px;color:#666;margin-top:4px;}
+    .header-right{text-align:right;}
+    .header-right .company{font-size:13px;font-weight:600;color:#444;}
+    .header-right .date{font-size:12px;color:#888;margin-top:3px;}
+    .section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid #e5e5e5;}
+    .row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #f0f0f0;font-size:14px;}
+    .row:last-child{border-bottom:none;}
+    .row .label{color:#333;}
+    .row .sub{font-size:11px;color:#999;margin-top:2px;}
+    .row .amount{font-family:'Courier New',monospace;font-weight:600;font-size:14px;}
+    .total-row{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;background:#f7f7f7;border-radius:8px;margin-top:8px;}
+    .total-row .label{font-size:16px;font-weight:700;}
+    .total-row .amount{font-family:'Courier New',monospace;font-size:22px;font-weight:700;color:#0a7a3c;}
+    .invoiced-section{margin-top:32px;}
+    .inv-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px;}
+    .inv-row:last-child{border-bottom:none;}
+    .badge{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;background:#d4edda;color:#155724;font-family:'Courier New',monospace;}
+    .footer{margin-top:40px;padding-top:16px;border-top:1px solid #e5e5e5;display:flex;justify-content:space-between;font-size:11px;color:#aaa;}
+    @media print{.page{padding:20px 30px;}}
+  </style>
+  </head><body><div class="page">
+    <div class="header">
+      <div class="header-left">
+        <h1>Monthly Forecast Report</h1>
+        <p>${monthLabel}</p>
+      </div>
+      <div class="header-right">
+        <div class="company">Task Tracker Pro</div>
+        <div class="date">Prepared: ${now}</div>
+        <div class="date">By: ${currentUser.name}</div>
+      </div>
+    </div>
+
+    <div class="section-title">Revenue Forecast</div>
+    <div class="row">
+      <div><div class="label">Invoiced Repair Requests — Central Workshop</div><div class="sub">${jobs} invoiced repairs · Actual submitted value</div></div>
+      <div class="amount">KWD ${fmtKWD(repairRev)}</div>
+    </div>
+    ${other>0?`<div class="row">
+      <div><div class="label">Service Contracts Income</div><div class="sub">Monthly recurring · Contracts 151–156</div></div>
+      <div class="amount">KWD ${fmtKWD(other)}</div>
+    </div>
+    ${(()=>{const fc2=db.forecast||{};const ctrs=fc2.contracts||{};const rows=[151,152,153,154,155,156].filter(n=>ctrs[n]>0).map(n=>`<div class="row" style="padding:5px 0 5px 16px;font-size:12px;"><div><div class="label" style="color:#666;">Contract ${n}</div></div><div class="amount" style="font-size:12px;">KWD ${fmtKWD(ctrs[n])}</div></div>`).join('');return rows;})()}
+    `:''}
+    <div class="total-row">
+      <div class="label">Total Projected Revenue</div>
+      <div class="amount">KWD ${fmtKWD(totalRev)}</div>
+    </div>
+
+    ${invoicedTasks.length>0?`
+    <div class="invoiced-section">
+      <div class="section-title">Invoiced Repairs This Period (${invoicedTasks.length} jobs)</div>
+      ${invoicedTasks.map(t=>`
+      <div class="inv-row">
+        <div>
+          <div style="font-weight:600;">${t.name}${t.serial?' — '+t.serial:''}</div>
+          <div style="font-size:11px;color:#999;margin-top:2px;">Repair # ${t.repairNum||'—'} &nbsp;·&nbsp; ${t.quotation.vendor||'—'} &nbsp;·&nbsp; Invoice # ${t.invoice?.num||'—'}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="badge">${t.repairStatus}</span>
+          <span style="font-family:'Courier New',monospace;font-weight:700;color:#0a7a3c;">KWD ${fmtKWD(t.submittedValue||0)}</span>
+        </div>
+      </div>`).join('')}
+      <div class="inv-row" style="font-weight:700;padding-top:12px;">
+        <span>Total Invoiced</span>
+        <span style="font-family:'Courier New',monospace;font-weight:700;color:#0a7a3c;">KWD ${fmtKWD(invoicedTotal)}</span>
+      </div>
+    </div>`:''}
+
+    <div class="footer">
+      <span>Task Tracker Pro — Confidential</span>
+      <span>Generated ${new Date().toLocaleString('en-GB')}</span>
+    </div>
+  </div>
+  <script>window.onload=()=>window.print();<\/script>
+  </body></html>`);
+  w.document.close();
+}
+</script>
+</html>
